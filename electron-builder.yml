@@ -13,7 +13,10 @@ files:
 electronDist: node_modules/electron/dist
 mac:
   target:
+    # L'image disque sert à la première installation ; l'archive .zip, aux mises à jour automatiques.
     - target: dmg
+      arch: [arm64]
+    - target: zip
       arch: [arm64]
   icon: build/icon.icns
   category: public.app-category.video
@@ -30,3 +33,11 @@ mac:
       icon: build/icon.icns
 dmg:
   title: Motio
+# Versions publiées sur GitHub (voir .github/workflows/release.yml). electron-builder y dépose aussi
+# latest-mac.yml, dont Motio lit les empreintes SHA-512 pour vérifier ses mises à jour.
+# Doit correspondre à UPDATE_REPO dans src/main/updateLogic.ts.
+publish:
+  provider: github
+  owner: ByteOneDev
+  repo: Motio
+  releaseType: release

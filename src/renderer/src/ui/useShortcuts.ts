@@ -21,7 +21,8 @@ export function useShortcuts(): void {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       // Une fenêtre (export, marque, enregistrement) est ouverte : les raccourcis de l'éditeur attendent.
-      if (useView.getState().exportOpen || useBrand.getState().editing || useRecording.getState().dialogOpen) return
+      const view = useView.getState()
+      if (view.exportOpen || view.newProjectOpen || useBrand.getState().editing || useRecording.getState().dialogOpen) return
       const s = useEditor.getState()
       const mod = e.metaKey || e.ctrlKey
       const key = e.key.toLowerCase()
@@ -33,10 +34,11 @@ export function useShortcuts(): void {
         if (key === 's') saveProject(e.shiftKey)
         else if (key === 'o') openProject()
         else if (key === 'n') newProject()
-        else openExport()
+        else if (view.screen === 'editor') openExport()
         return
       }
-      if (isEditable(e.target)) return
+      // Sur l'écran Projets, les raccourcis de l'éditeur sont inactifs.
+      if (view.screen !== 'editor' || isEditable(e.target)) return
 
       // Espace : appui bref = lecture/pause, maintenu + glisser = déplacer la vue (comme After Effects).
       if (e.code === 'Space') {

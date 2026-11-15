@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { useView } from '@/store/view'
 
 interface Toast {
   id: number
@@ -18,8 +19,10 @@ export function notify(message: string, kind: Toast['kind'] = 'info'): void {
 
 export function Toasts() {
   const toasts = useToasts((s) => s.toasts)
+  // Dans l'éditeur, au-dessus de la timeline ; sur l'écran Projets, en bas de la fenêtre.
+  const editor = useView((s) => s.screen === 'editor')
   return (
-    <div className="pointer-events-none fixed bottom-[276px] left-1/2 z-50 flex -translate-x-1/2 flex-col items-center gap-2">
+    <div className={`pointer-events-none fixed left-1/2 z-[70] flex -translate-x-1/2 flex-col items-center gap-2 ${editor ? 'bottom-[276px]' : 'bottom-8'}`}>
       {toasts.map((t) => (
         <div
           key={t.id}

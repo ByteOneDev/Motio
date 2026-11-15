@@ -2,21 +2,15 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import type { AutosaveData, ExportKind, OpenedFile } from '../shared/api'
+import { allowedExportPaths, allowedProjectPaths } from './access'
 
 const PROJECT_FILTER = { name: 'Projet Motio', extensions: ['motio'] }
-
-/**
- * Le renderer ne peut écrire que là où l'utilisateur a choisi d'écrire (boîtes de dialogue),
- * plus le fichier de sauvegarde automatique.
- */
-const allowedProjectPaths = new Set<string>()
-const allowedExportPaths = new Set<string>()
 
 const autosavePath = () => join(app.getPath('userData'), 'autosave.motio')
 const autosaveMetaPath = () => join(app.getPath('userData'), 'autosave.json')
 
 /** Écriture atomique : un plantage pendant l'écriture ne corrompt jamais le fichier existant. */
-async function writeAtomic(path: string, data: string | Buffer): Promise<void> {
+export async function writeAtomic(path: string, data: string | Buffer): Promise<void> {
   const tmp = `${path}.tmp-${process.pid}`
   await writeFile(tmp, data)
   await rename(tmp, path)
@@ -32,7 +26,7 @@ function saveDialog(e: Electron.IpcMainInvokeEvent, options: Electron.SaveDialog
   return win ? dialog.showSaveDialog(win, options) : dialog.showSaveDialog(options)
 }
 
-function sanitizeName(name: string): string {
+export function sanitizeName(name: string): string {
   return name.replace(/[/\\?%*:|"<>]/g, '-').trim() || 'Sans titre'
 }
 
@@ -77,7 +71,7 @@ export function registerFileHandlers(): void {
   ipcMain.handle('project:save', async (e, data: string, path: string | null, suggestedName: string) => {
     let target = path && allowedProjectPaths.has(path) ? path : null
     if (!target) {
-        const result = await saveDialog(e, {
+      const result = await saveDialog(e, {
         defaultPath: `${sanitizeName(suggestedName)}.motio`,
         filters: [PROJECT_FILTER],
       })

@@ -1,0 +1,41 @@
+# Publie une nouvelle version de Motio quand une étiquette « vX.Y.Z » est poussée :
+#   npm version patch   (ou minor / major : met à jour package.json et crée l'étiquette)
+#   git push --follow-tags
+# Les applications installées la détectent ensuite toutes seules (src/main/updater.ts).
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Vérifier que l'étiquette correspond à package.json
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          PKG="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$PKG" ]; then
+            echo "L'étiquette v$TAG ne correspond pas à la version $PKG de package.json." >&2
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+      - name: Construire et publier
+        run: npm run release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

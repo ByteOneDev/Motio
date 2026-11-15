@@ -454,16 +454,28 @@ export function createEmphasis(preset: EmphasisPreset, layer: Layer): Emphasis {
   }
 }
 
-/** Projet vide (Fichier › Nouveau) : un cadre 1080p et un fond sombre. */
-export function createEmptyProject(): Project {
+/** Réglages d'un nouveau projet (fenêtre « Nouveau projet »). */
+export interface ProjectSettings {
+  name: string
+  width: number
+  height: number
+  fps: number
+  duration: number
+}
+
+export const DEFAULT_PROJECT_SETTINGS: ProjectSettings = { name: 'Sans titre', width: 1920, height: 1080, fps: 30, duration: 10 }
+
+/** Projet vide : un cadre au format choisi et un fond sombre. */
+export function createEmptyProject(settings: Partial<ProjectSettings> = {}): Project {
+  const s = { ...DEFAULT_PROJECT_SETTINGS, ...settings }
   const project: Project = {
     version: 1,
     id: newId(),
-    name: 'Sans titre',
-    width: 1920,
-    height: 1080,
-    fps: 30,
-    duration: 10,
+    name: s.name,
+    width: s.width,
+    height: s.height,
+    fps: s.fps,
+    duration: s.duration,
     background: '#101218',
     palette: [...DEFAULT_PALETTE],
     assets: [],
@@ -472,35 +484,29 @@ export function createEmptyProject(): Project {
   return project
 }
 
-/** Projet de départ : une petite scène d'exemple, pour ne pas commencer devant une page blanche. */
-export function createProject(): Project {
-  const project: Project = {
-    version: 1,
-    id: newId(),
-    name: 'Sans titre',
-    width: 1920,
-    height: 1080,
-    fps: 30,
-    duration: 10,
-    background: '#101218',
-    palette: [...DEFAULT_PALETTE],
-    assets: [],
-    layers: [],
-  }
+/**
+ * Projet de départ : une petite scène d'exemple, pour ne pas commencer devant une page blanche.
+ * Elle est placée par rapport au cadre, donc elle s'adapte à tous les formats.
+ */
+export function createProject(settings: Partial<ProjectSettings> = {}): Project {
+  const project = createEmptyProject(settings)
+  const u = unit(project)
+  const cx = project.width / 2
+  const cy = project.height / 2
   project.layers.push(createBackground(project, 'aurora'))
-  const title = createText(project, 'title', { x: 960, y: 500 })
+  const title = createText(project, 'title', { x: cx, y: cy - 40 * u })
   title.props.text = 'Motio'
   title.animIn = createInOut('pop', title, project, true)
   project.layers.push(title)
-  const bar = createShape(project, 'rect', { x: 960, y: 610 })
+  const bar = createShape(project, 'rect', { x: cx, y: cy + 70 * u })
   bar.name = 'Soulignement'
-  bar.transform.width = 220
-  bar.transform.height = 14
-  bar.props.radius = 7
+  bar.transform.width = 220 * u
+  bar.transform.height = 14 * u
+  bar.props.radius = 7 * u
   bar.start = 0.4
   bar.animIn = createInOut('wipe', bar, project, true)
   project.layers.push(bar)
-  const subtitle = createText(project, 'subtitle', { x: 960, y: 680 })
+  const subtitle = createText(project, 'subtitle', { x: cx, y: cy + 140 * u })
   subtitle.props.text = 'Motion design, simplement.'
   subtitle.start = 0.7
   subtitle.animIn = createInOut('slide', subtitle, project, true)
