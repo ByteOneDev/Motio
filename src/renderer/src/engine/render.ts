@@ -1,5 +1,5 @@
 import { findIcon } from '@/model/icons'
-import type { Asset, BackgroundLayer, BlurLayer, IconLayer, Layer, MediaLayer, Project, ShapeLayer, SubtitlesLayer, TextLayer } from '@/model/schema'
+import type { Asset, BackgroundLayer, BlurLayer, IconLayer, Layer, MediaLayer, Project, ShapeLayer, SubtitlesLayer, TextLayer, VectorLayer } from '@/model/schema'
 import { activeCue, cueProgress, spokenWords } from './subtitles'
 import { zoomAt, zoomRect } from './zoom'
 import { presetModifiers, resolveLayer, type Modifiers } from './animate'
@@ -86,6 +86,9 @@ function drawLayer(ctx: Ctx, layer: Layer, m: Modifiers, dc: DrawContext): void 
     case 'blur':
       drawRegionEffect(ctx, layer)
       break
+    case 'vector':
+      drawVector(ctx, layer, m.reveal)
+      break
     case 'audio':
       break
   }
@@ -102,7 +105,9 @@ function clipWipe(ctx: Ctx, layer: Layer, wipe: NonNullable<Modifiers['wipe']>, 
         ? layer.props.fontSize * 0.2 + (layer.props.outline?.width ?? 0)
         : layer.type === 'media'
           ? layer.props.strokeWidth
-          : 0
+          : layer.type === 'vector'
+            ? Math.max(...layer.props.paths.map((p) => (p.stroke ? p.strokeWidth : 0))) * (layer.transform.width / layer.props.viewBox.width)
+            : 0
   const w = size.w + pad * 2
   const h = size.h + pad * 2
   const left = -w / 2
@@ -423,6 +428,70 @@ function drawBackground(ctx: Ctx, layer: BackgroundLayer): void {
 }
 
 /** Icône au trait (grille 24 × 24 étirée à la boîte du calque). */
+/** Les Path2D sont coûteux à construire : on les garde d'une image à l'autre. */
+const pathCache = new Map<string, Path2D>()
+function path2d(d: string): Path2D {
+  let p = pathCache.get(d)
+  if (!p) {
+    if (pathCache.size > 4000) pathCache.clear()
+    p = new Path2D(d)
+    pathCache.set(d, p)
+  }
+  return p
+}
+
+/**
+ * Élément vectoriel. Animation « dessin » : le contour se trace d'abord, puis la forme se
+ * remplit sur la fin.
+ */
+function drawVector(ctx: Ctx, layer: VectorLayer, reveal: number): void {
+  const { width: w, height: h } = layer.transform
+  const vb = layer.props.viewBox
+  const tint = layer.props.tint
+  ctx.save()
+  ctx.translate(-w / 2, -h / 2)
+  ctx.scale(w / vb.width, h / vb.height)
+  ctx.translate(-vb.x, -vb.y)
+  ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
+  // Épaisseur du contour pendant le tracé, choisie dans la composition (≈ 3 px en 1080p, plus pour
+  // un grand élément) puis ramenée dans le repère du dessin : visible quelle que soit sa taille.
+  const drawWidth = (Math.max(3, Math.min(w, h) * 0.02) * vb.width) / w
+  for (const p of layer.props.paths) {
+    const path = path2d(p.d)
+    const fill = p.fill && (tint ?? p.fill)
+    const stroke = p.stroke && (tint ?? p.stroke)
+    if (reveal < 1) {
+      const len = Math.max(1, p.length)
+      ctx.save()
+      ctx.setLineDash([len * reveal, len])
+      ctx.strokeStyle = stroke || fill || '#ffffff'
+      ctx.lineWidth = Math.max(p.stroke ? p.strokeWidth : 0, drawWidth)
+      ctx.stroke(path)
+      ctx.restore()
+      const fillAlpha = Math.max(0, (reveal - 0.6) / 0.4)
+      if (fill && fillAlpha > 0) {
+        ctx.save()
+        ctx.globalAlpha *= fillAlpha
+        ctx.fillStyle = fill
+        ctx.fill(path, p.fillRule)
+        ctx.restore()
+      }
+      continue
+    }
+    if (fill) {
+      ctx.fillStyle = fill
+      ctx.fill(path, p.fillRule)
+    }
+    if (stroke && p.strokeWidth > 0) {
+      ctx.strokeStyle = stroke
+      ctx.lineWidth = p.strokeWidth
+      ctx.stroke(path)
+    }
+  }
+  ctx.restore()
+}
+
 function drawIcon(ctx: Ctx, layer: IconLayer, reveal: number): void {
   const icon = findIcon(layer.props.icon)
   if (!icon) return

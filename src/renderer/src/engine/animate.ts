@@ -9,7 +9,7 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
 // --- Propriétés animables ---------------------------------------------------
 
-type ColorTarget = 'text' | 'fill' | 'stroke' | 'background' | 'frame' | 'icon' | 'subtitles'
+type ColorTarget = 'text' | 'fill' | 'stroke' | 'background' | 'frame' | 'icon' | 'subtitles' | 'tint'
 
 /** Couleur animée par la propriété « color » : celle qui caractérise le calque. */
 function colorTarget(layer: Layer): ColorTarget | null {
@@ -24,6 +24,8 @@ function colorTarget(layer: Layer): ColorTarget | null {
       return 'icon'
     case 'subtitles':
       return 'subtitles'
+    case 'vector':
+      return 'tint'
     case 'audio':
     case 'blur':
       return null
@@ -54,6 +56,9 @@ export function getBase(layer: Layer, prop: AnimProp): number | string {
       return layer.props.color
     case 'subtitles':
       return layer.props.style.color
+    case 'vector':
+      // Sans teinte, la couleur de départ est celle du premier tracé.
+      return layer.props.tint ?? layer.props.paths[0]?.fill ?? layer.props.paths[0]?.stroke ?? '#ffffff'
     case 'audio':
     case 'blur':
       return '#ffffff'
@@ -83,6 +88,9 @@ export function setBase(layer: Layer, prop: AnimProp, value: number | string): v
       break
     case 'subtitles':
       layer.props.style.color = color
+      break
+    case 'vector':
+      layer.props.tint = color
       break
     case 'audio':
     case 'blur':

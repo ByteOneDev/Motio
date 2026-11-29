@@ -14,6 +14,7 @@ import { NewProjectDialog } from './ui/projects/NewProjectDialog'
 import { ProjectsScreen } from './ui/projects/ProjectsScreen'
 import { Toasts } from './ui/toast'
 import { UpdateBanner } from './ui/UpdateBanner'
+import { VectorizeDialog } from './ui/vector/VectorizeDialog'
 import { useUpdateState } from './ui/updates'
 import { usePlayback } from './ui/usePlayback'
 import { useShortcuts } from './ui/useShortcuts'
@@ -45,6 +46,7 @@ export function App() {
           <BrandDialog />
           <RecordDialog />
           <RecordingBar />
+          <VectorizeDialog />
         </div>
       )}
       <NewProjectDialog />

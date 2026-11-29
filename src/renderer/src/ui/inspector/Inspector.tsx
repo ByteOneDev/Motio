@@ -16,7 +16,7 @@ import { FORMATS, findFormat } from '@/model/formats'
 import { changeDuration, changeFormat } from '@/model/operations'
 import type { Easing, Layer, ShapeLayer, ShapeProps, TextLayer, TextProps } from '@/model/schema'
 import { FontPicker } from './FontPicker'
-import { AudioSection, BackgroundSection, BlurSection, IconSection, MediaSection, TextEffectsSection } from './StyleSections'
+import { AudioSection, BackgroundSection, BlurSection, IconSection, MediaSection, TextEffectsSection, VectorSection } from './StyleSections'
 import { SubtitlesSection } from './SubtitlesSection'
 import { snapToFrame, useEditor, useSelectedLayer } from '@/store/editor'
 import { formatTime } from '../labels'
@@ -171,6 +171,7 @@ const LAYER_TITLES: Record<Layer['type'], string> = {
   icon: 'Icône',
   subtitles: 'Sous-titres',
   blur: 'Masquage',
+  vector: 'Élément vectoriel',
 }
 
 function LayerInspector({ layer: source }: { layer: Layer }) {
@@ -356,6 +357,7 @@ function LayerInspector({ layer: source }: { layer: Layer }) {
       {layer.type === 'media' && <MediaSection layer={layer} />}
       {layer.type === 'icon' && <IconSection layer={layer} />}
       {layer.type === 'blur' && <BlurSection layer={layer} />}
+      {layer.type === 'vector' && <VectorSection layer={layer} />}
     </>
   )
 }

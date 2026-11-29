@@ -10,6 +10,7 @@ import { useEditor } from '@/store/editor'
 import { useView } from '@/store/view'
 import { useFontsVersion } from '../fonts'
 import { ASSET_MIME, findItem, LIBRARY_MIME } from '../library/items'
+import { insertUserAsset, USER_ASSET_MIME, useUserAssets } from '../assets/userAssets'
 import { browserMedia, endMediaFrame, hasFiles, importFiles, onMediaChange } from '../media'
 
 type Drag =
@@ -300,6 +301,13 @@ export function Viewport() {
       return
     }
     const s = useEditor.getState()
+    const userAssetId = e.dataTransfer.getData(USER_ASSET_MIME)
+    if (userAssetId) {
+      e.preventDefault()
+      const item = useUserAssets.getState().items.find((a) => a.id === userAssetId)
+      if (item) insertUserAsset(item, at)
+      return
+    }
     const asset = s.project.assets.find((a) => a.id === e.dataTransfer.getData(ASSET_MIME))
     if (asset) {
       e.preventDefault()
@@ -352,7 +360,7 @@ export function Viewport() {
       onPointerLeave={() => !drag.current && setHover(null)}
       onDoubleClick={onDoubleClick}
       onDragOver={(e) => {
-        if (hasFiles(e) || e.dataTransfer.types.includes(LIBRARY_MIME) || e.dataTransfer.types.includes(ASSET_MIME)) {
+        if (hasFiles(e) || e.dataTransfer.types.includes(LIBRARY_MIME) || e.dataTransfer.types.includes(ASSET_MIME) || e.dataTransfer.types.includes(USER_ASSET_MIME)) {
           e.preventDefault()
           e.dataTransfer.dropEffect = 'copy'
         }

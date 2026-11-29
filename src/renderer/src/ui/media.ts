@@ -3,6 +3,8 @@ import { createAudioLayer, createMedia, newId } from '@/model/factories'
 import type { Asset } from '@/model/schema'
 import { useEditor } from '@/store/editor'
 import { mediaUrl } from '../../../shared/api'
+import { isSvgFile, parseSvgArtwork } from './vector/svgImport'
+import { insertArtwork } from './vector/vectorActions'
 
 /**
  * Décodage des médias pour l'aperçu. Les images sont décodées une fois ; chaque vidéo a son
@@ -122,12 +124,34 @@ async function importFile(file: File): Promise<Asset | null> {
   return null
 }
 
-/** Importe des fichiers ; avec `at`, place aussi un calque par fichier à cet endroit. */
+/**
+ * Importe des fichiers ; avec `at`, place aussi un calque par fichier à cet endroit.
+ * Un SVG posé sur le canevas arrive découpé : un calque vectoriel par élément, à animer séparément.
+ */
 export async function importFiles(files: File[], at?: { x: number; y: number }, placeLayers = true): Promise<number> {
+  let separated = 0
+  if (placeLayers) {
+    const rest: File[] = []
+    for (const file of files) {
+      if (!isSvgFile(file)) {
+        rest.push(file)
+        continue
+      }
+      try {
+        const { artwork } = parseSvgArtwork(await file.text())
+        insertArtwork(artwork, file.name, { kind: 'insert', at })
+        separated++
+      } catch {
+        rest.push(file) // SVG que l'on ne sait pas découper : importé comme image
+      }
+    }
+    files = rest
+    if (files.length === 0) return separated
+  }
   const results = await Promise.allSettled(files.map((f) => importFile(f)))
   for (const r of results) if (r.status === 'rejected') console.warn('Import impossible :', r.reason)
   const assets = results.flatMap((r) => (r.status === 'fulfilled' && r.value ? [r.value] : []))
-  if (assets.length === 0) return 0
+  if (assets.length === 0) return separated
   const s = useEditor.getState()
   const added: string[] = []
   s.update(assets.length > 1 ? `Importer ${assets.length} médias` : `Importer ${assets[0].name}`, (draft) => {
@@ -150,7 +174,7 @@ export async function importFiles(files: File[], at?: { x: number; y: number }, 
     })
   })
   if (added.length) s.select(added)
-  return assets.length
+  return assets.length + separated
 }
 
 export function hasFiles(e: React.DragEvent): boolean {

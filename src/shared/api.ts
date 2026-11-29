@@ -53,6 +53,32 @@ export interface LibraryTouch {
 
 export const THUMB_FRAMES = 6
 
+/**
+ * « Mes assets » : images, SVG et dessins vectorisés réutilisables dans tous les projets.
+ * `image` : URL data ; `svg` : texte du fichier ; `vector` : dessin découpé (JSON).
+ */
+export type UserAssetKind = 'image' | 'svg' | 'vector'
+
+export interface UserAssetInfo {
+  id: string
+  name: string
+  kind: UserAssetKind
+  width: number
+  height: number
+  createdAt: number
+  /** Aperçu (URL data PNG). */
+  thumbnail: string | null
+}
+
+export interface UserAssetInput {
+  name: string
+  kind: UserAssetKind
+  width: number
+  height: number
+  thumbnail: string | null
+  data: string
+}
+
 /** État du système de mise à jour, diffusé par le processus principal. */
 export type UpdateStatus =
   | { state: 'idle' }
@@ -112,6 +138,12 @@ export interface MotioApi {
   trashProject: (path: string) => Promise<void>
   /** Copie le projet à côté de l'original et renvoie le chemin de la copie. */
   duplicateProject: (path: string) => Promise<string>
+
+  listUserAssets: () => Promise<UserAssetInfo[]>
+  readUserAsset: (id: string) => Promise<string>
+  addUserAsset: (asset: UserAssetInput) => Promise<UserAssetInfo>
+  removeUserAsset: (id: string) => Promise<void>
+  renameUserAsset: (id: string, name: string) => Promise<void>
 
   getUpdateState: () => Promise<UpdateState>
   checkForUpdates: () => Promise<void>

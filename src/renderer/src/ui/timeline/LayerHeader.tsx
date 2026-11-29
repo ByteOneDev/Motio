@@ -1,4 +1,5 @@
 import {
+  PenTool,
   ArrowRight,
   AudioWaveform,
   Captions,
@@ -36,6 +37,7 @@ function iconFor(layer: Layer, isVideo: boolean): ReactNode {
   if (layer.type === 'icon') return <Smile size={13} />
   if (layer.type === 'subtitles') return <Captions size={13} />
   if (layer.type === 'blur') return <EyeClosed size={13} />
+  if (layer.type === 'vector') return <PenTool size={13} />
   switch (layer.props.kind) {
     case 'hexagon':
       return <Hexagon size={13} />

@@ -5,6 +5,7 @@ import { useView } from '@/store/view'
 import { useBrand } from './brand'
 import { addKeyframes, splitAtPlayhead } from './editActions'
 import { useRecording } from './recording/recorder'
+import { useVectorize } from './vector/vectorActions'
 import { newProject, openExport, openProject, saveProject } from './fileActions'
 
 function isEditable(target: EventTarget | null): boolean {
@@ -22,7 +23,7 @@ export function useShortcuts(): void {
     const onKeyDown = (e: KeyboardEvent) => {
       // Une fenêtre (export, marque, enregistrement) est ouverte : les raccourcis de l'éditeur attendent.
       const view = useView.getState()
-      if (view.exportOpen || view.newProjectOpen || useBrand.getState().editing || useRecording.getState().dialogOpen) return
+      if (view.exportOpen || view.newProjectOpen || useBrand.getState().editing || useRecording.getState().dialogOpen || useVectorize.getState().request) return
       const s = useEditor.getState()
       const mod = e.metaKey || e.ctrlKey
       const key = e.key.toLowerCase()

@@ -24,6 +24,29 @@ récents avec un aperçu qui défile au survol. Un nouveau projet est créé dir
 La bibliothèque (`library.json` et les miniatures) est rangée dans le dossier de données de
 l'application ; les projets restent des fichiers `.motio` ordinaires.
 
+## Mes assets et vectorisation
+
+**Mes assets** (onglet Médias › Mes assets) : vos images, logos et SVG, disponibles dans tous les
+projets. Ajoutez-les par le bouton ou en les glissant dans le panneau, puis cliquez (ou glissez sur
+le canevas) pour les insérer.
+
+**Chaque élément séparément** : pour animer les morceaux d'une image un par un, il faut qu'ils
+soient des calques distincts.
+
+- Un **SVG** est découpé automatiquement : un calque vectoriel par forme (ou par groupe, au choix),
+  à sa place exacte, avec ses couleurs (styles CSS, dégradés ramenés à une couleur). Glisser un SVG
+  sur le canevas fait la même chose.
+- Une **image** (PNG, JPEG…) se **vectorise** : bouton « Vectoriser » sur l'image dans Mes assets,
+  dans Médias, ou dans l'inspecteur d'un calque image (qui est alors remplacé par ses éléments, au
+  même endroit et sur la même durée). Réglages : nombre de couleurs, niveau de détail, lissage,
+  retrait du fond, un calque par forme ou par couleur. Survoler l'aperçu montre chaque élément.
+- Option **Apparition en cascade** (fondu, pop ou dessin) : les éléments entrent l'un après l'autre.
+  L'animation « Dessin » trace le contour de chaque élément puis le remplit.
+
+La vectorisation tourne dans un Web Worker (`src/renderer/src/engine/vectorize.ts`) : réduction des
+couleurs par k-moyennes, découpage en zones, suivi des contours le long des pixels, simplification
+puis lissage en courbes. Tout se passe sur l'ordinateur, sans service en ligne.
+
 ## Mises à jour automatiques
 
 Motio vérifie au lancement, puis toutes les 4 heures, la dernière version publiée sur

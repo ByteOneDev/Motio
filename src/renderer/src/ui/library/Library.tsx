@@ -12,6 +12,8 @@ import {
   MessageSquare,
   Music,
   Pause,
+  PenTool,
+  Pencil,
   Play,
   LayoutTemplate,
   Minus,
@@ -22,9 +24,10 @@ import {
   Star,
   Trash2,
   Triangle,
+  Upload,
   Wallpaper,
 } from 'lucide-react'
-import { createElement, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { createElement, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { MUSIC, SFX, type SoundDef } from '@/audio/library'
 import { ICONS, type IconNode } from '@/model/icons'
 import { createAudioLayer, createMedia, TEXT_STYLES, BACKGROUND_PRESETS, type TextStyle } from '@/model/factories'
@@ -35,6 +38,18 @@ import { isBrandEmpty, useBrand } from '../brand'
 import { addBrandText, addLogo, applyBrandColors } from '../brand/brandActions'
 import { ACCEPTED_MEDIA, hasFiles, importFiles } from '../media'
 import { Thumb } from '../Thumb'
+import { openVectorize } from '../inspector/StyleSections'
+import type { UserAssetInfo } from '../../../../shared/api'
+import {
+  ACCEPTED_ASSETS,
+  addUserAssetFiles,
+  insertUserAsset,
+  removeUserAsset,
+  renameUserAsset,
+  USER_ASSET_MIME,
+  useUserAssets,
+  vectorizeUserAsset,
+} from '../assets/userAssets'
 import { formatTime } from '../labels'
 import {
   addSound,
@@ -416,6 +431,175 @@ function BackgroundsTab() {
 // --- Médias --------------------------------------------------------------------
 
 function MediaTab() {
+  const [view, setView] = useState<'project' | 'mine'>('project')
+  return (
+    <div className="flex min-h-full flex-col gap-3">
+      <div className="flex h-7 shrink-0 rounded-md bg-ui-raised p-0.5">
+        {(
+          [
+            ['project', 'Ce projet'],
+            ['mine', 'Mes assets'],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setView(id)}
+            className={`flex-1 rounded text-[11px] ${view === id ? 'bg-ui-hover text-ui-text' : 'text-ui-muted hover:text-ui-text'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {view === 'project' ? <ProjectMedia /> : <MyAssets />}
+    </div>
+  )
+}
+
+/**
+ * Mes assets : images, logos et SVG réutilisables dans tous les projets. Un SVG ou un dessin
+ * vectorisé s'insère découpé, un calque par élément.
+ */
+function MyAssets() {
+  const items = useUserAssets((s) => s.items)
+  const loaded = useUserAssets((s) => s.loaded)
+  const busy = useUserAssets((s) => s.busy)
+  const input = useRef<HTMLInputElement>(null)
+  const [over, setOver] = useState(false)
+
+  useEffect(() => void useUserAssets.getState().refresh(), [])
+
+  return (
+    <div
+      className="flex flex-1 flex-col gap-3"
+      onDragOver={(e) => {
+        if (!hasFiles(e)) return
+        e.preventDefault()
+        setOver(true)
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        if (!hasFiles(e)) return
+        e.preventDefault()
+        setOver(false)
+        addUserAssetFiles([...e.dataTransfer.files])
+      }}
+    >
+      <button
+        type="button"
+        onClick={() => input.current?.click()}
+        className={`flex flex-col items-center gap-1.5 rounded-md border border-dashed px-3 py-4 text-center ${
+          over ? 'border-accent bg-accent-soft' : 'border-ui-line hover:border-accent/60 hover:bg-ui-hover'
+        }`}
+      >
+        <Upload size={20} className="text-ui-muted" />
+        <span className="text-[12px] text-ui-text">{busy ? 'Ajout…' : 'Ajouter des assets'}</span>
+        <span className="text-[10px] leading-snug text-ui-faint">Images, logos, SVG — disponibles dans tous vos projets</span>
+      </button>
+      <input
+        ref={input}
+        type="file"
+        multiple
+        accept={ACCEPTED_ASSETS}
+        className="hidden"
+        onChange={(e) => {
+          addUserAssetFiles([...(e.target.files ?? [])])
+          e.target.value = ''
+        }}
+      />
+      <div className="grid grid-cols-2 gap-1.5">
+        {items.map((item) => (
+          <UserAssetTile key={item.id} item={item} />
+        ))}
+      </div>
+      {loaded && items.length === 0 && (
+        <p className="text-center text-[11px] leading-snug text-ui-faint">
+          Aucun asset pour l’instant. Un SVG est découpé en éléments séparés ; une image peut être vectorisée.
+        </p>
+      )}
+    </div>
+  )
+}
+
+const KIND_LABELS: Record<UserAssetInfo['kind'], string> = { image: 'Image', svg: 'SVG', vector: 'Vectoriel' }
+
+function UserAssetTile({ item }: { item: UserAssetInfo }) {
+  const [renaming, setRenaming] = useState(false)
+  const separated = item.kind !== 'image'
+  return (
+    <div
+      className={`${tileClass} group relative cursor-pointer overflow-hidden`}
+      draggable={!renaming}
+      onDragStart={(e) => {
+        e.dataTransfer.setData(USER_ASSET_MIME, item.id)
+        e.dataTransfer.effectAllowed = 'copy'
+      }}
+      onClick={() => !renaming && insertUserAsset(item)}
+      title={`${item.name} — cliquer pour ajouter${separated ? ' (un calque par élément)' : ''}, ou glisser sur le canevas`}
+    >
+      <div className="aspect-[4/3] bg-[repeating-conic-gradient(#20232c_0_25%,#181a21_0_50%)] bg-[length:10px_10px]">
+        {item.thumbnail && <img src={item.thumbnail} alt="" className="h-full w-full object-contain" draggable={false} />}
+      </div>
+      <div className="flex items-center gap-1 px-1.5 py-1">
+        {renaming ? (
+          <input
+            autoFocus
+            defaultValue={item.name}
+            onClick={(e) => e.stopPropagation()}
+            onBlur={(e) => {
+              setRenaming(false)
+              renameUserAsset(item, e.target.value)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur()
+              if (e.key === 'Escape') setRenaming(false)
+            }}
+            className="min-w-0 flex-1 rounded bg-ui-panel px-1 text-[10px] text-ui-text outline-none ring-1 ring-accent"
+          />
+        ) : (
+          <span className="min-w-0 flex-1 truncate text-[10px] text-ui-muted">{item.name}</span>
+        )}
+        <span className={`shrink-0 rounded px-1 text-[9px] ${separated ? 'bg-violet-400/20 text-violet-200' : 'text-ui-faint'}`}>{KIND_LABELS[item.kind]}</span>
+      </div>
+      <div className="absolute right-1 top-1 hidden gap-0.5 group-hover:flex">
+        {item.kind !== 'vector' && (
+          <TileAction title={item.kind === 'svg' ? 'Choisir comment découper le SVG…' : 'Vectoriser : un calque par élément…'} onClick={() => vectorizeUserAsset(item)}>
+            <PenTool size={12} />
+          </TileAction>
+        )}
+        {item.kind === 'svg' && (
+          <TileAction title="Insérer comme une seule image" onClick={() => insertUserAsset(item, undefined, true)}>
+            <ImagePlus size={12} />
+          </TileAction>
+        )}
+        <TileAction title="Renommer" onClick={() => setRenaming(true)}>
+          <Pencil size={12} />
+        </TileAction>
+        <TileAction title="Retirer de Mes assets" onClick={() => removeUserAsset(item)}>
+          <Trash2 size={12} />
+        </TileAction>
+      </div>
+    </div>
+  )
+}
+
+function TileAction({ title, onClick, children }: { title: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      title={title}
+      onClick={(e) => {
+        e.stopPropagation()
+        onClick()
+      }}
+      className="rounded bg-black/70 p-1 text-ui-muted hover:text-white"
+    >
+      {children}
+    </button>
+  )
+}
+
+function ProjectMedia() {
   const assets = useEditor((s) => s.project.assets)
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
@@ -432,7 +616,7 @@ function MediaTab() {
 
   return (
     <div
-      className="flex min-h-full flex-col gap-3"
+      className="flex flex-1 flex-col gap-3"
       onDragOver={(e) => {
         if (!hasFiles(e)) return
         e.preventDefault()
@@ -525,17 +709,16 @@ function AssetTile({ asset }: { asset: Asset }) {
         <span className="min-w-0 flex-1 truncate text-[10px] text-ui-muted">{asset.name}</span>
         {asset.kind !== 'image' && <span className="text-[9px] text-ui-faint">{formatTime(asset.duration)}</span>}
       </div>
-      <button
-        type="button"
-        title="Supprimer ce média (et ses calques)"
-        onClick={(e) => {
-          e.stopPropagation()
-          remove()
-        }}
-        className="absolute top-1 right-1 hidden rounded bg-black/70 p-1 text-ui-muted group-hover:block hover:text-white"
-      >
-        <Trash2 size={12} />
-      </button>
+      <div className="absolute right-1 top-1 hidden gap-0.5 group-hover:flex">
+        {asset.kind === 'image' && (
+          <TileAction title="Vectoriser : un calque par élément…" onClick={() => openVectorize(asset)}>
+            <PenTool size={12} />
+          </TileAction>
+        )}
+        <TileAction title="Supprimer ce média (et ses calques)" onClick={remove}>
+          <Trash2 size={12} />
+        </TileAction>
+      </div>
     </div>
   )
 }

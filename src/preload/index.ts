@@ -26,6 +26,12 @@ const api: MotioApi = {
   trashProject: (path) => ipcRenderer.invoke('library:trash', path),
   duplicateProject: (path) => ipcRenderer.invoke('library:duplicate', path),
 
+  listUserAssets: () => ipcRenderer.invoke('assets:list'),
+  readUserAsset: (id) => ipcRenderer.invoke('assets:read', id),
+  addUserAsset: (asset) => ipcRenderer.invoke('assets:add', asset),
+  removeUserAsset: (id) => ipcRenderer.invoke('assets:remove', id),
+  renameUserAsset: (id, name) => ipcRenderer.invoke('assets:rename', id, name),
+
   getUpdateState: () => ipcRenderer.invoke('update:state'),
   checkForUpdates: () => ipcRenderer.invoke('update:check'),
   downloadUpdate: () => ipcRenderer.invoke('update:download'),
