@@ -29,6 +29,17 @@ export function newId(): string {
   return crypto.randomUUID()
 }
 
+/** Encre par défaut sur fond clair. */
+export const INK = '#101218'
+
+/** Couleur claire (luminance perçue au-dessus de 60 %) ; une couleur transparente compte comme claire. */
+export function isLight(hex: string): boolean {
+  let h = hex.replace('#', '')
+  if (h.length === 3) h = [...h].map((c) => c + c).join('')
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6
+}
+
 /** « Rectangle », puis « Rectangle 2 », « Rectangle 3 »… */
 export function uniqueName(base: string, layers: Layer[]): string {
   const names = new Set(layers.map((l) => l.name))
@@ -228,6 +239,9 @@ export function createText(project: Project, styleId: string, at?: Point, text?:
     props.shadow.blur *= u
     props.shadow.offsetY *= u
   }
+  // Les styles sont pensés pour un fond sombre : sur un fond clair, un texte clair sans pastille
+  // deviendrait invisible.
+  if (isLight(project.background) && isLight(props.color) && !props.highlight) props.color = INK
   return { ...base(project, style.label, at, Math.round(800 * u), props.fontSize), type: 'text', props }
 }
 
@@ -306,7 +320,7 @@ export function createMedia(project: Project, asset: Asset, at?: Point): MediaLa
 
 export function createIcon(project: Project, icon: string, label: string, at?: Point): IconLayer {
   const size = Math.round(180 * unit(project))
-  return { ...base(project, label, at, size, size), type: 'icon', props: { icon, color: '#ffffff', strokeWidth: 2 } }
+  return { ...base(project, label, at, size, size), type: 'icon', props: { icon, color: isLight(project.background) ? INK : '#ffffff', strokeWidth: 2 } }
 }
 
 // --- Audio -------------------------------------------------------------------

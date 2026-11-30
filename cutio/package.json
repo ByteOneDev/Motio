@@ -1,0 +1,9 @@
+{
+  "name": "cutio",
+  "productName": "Cutio",
+  "version": "0.1.0",
+  "description": "Montage vidéo simple : couper, coller, transitions, zooms, voix off, export",
+  "private": true,
+  "main": "./out/main/index.js",
+  "author": "Motio"
+}

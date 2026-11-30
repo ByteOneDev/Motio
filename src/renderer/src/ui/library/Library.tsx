@@ -68,7 +68,8 @@ import {
   type LibraryItem,
 } from './items'
 
-type Tab = 'elements' | 'templates' | 'backgrounds' | 'audio' | 'media'
+export type LibraryTab = 'elements' | 'templates' | 'backgrounds' | 'audio' | 'media'
+type Tab = LibraryTab
 
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: 'elements', label: 'Éléments', icon: <Shapes size={15} /> },
@@ -105,12 +106,14 @@ function SectionTitle({ children }: { children: ReactNode }) {
   return <h2 className="mb-2 text-[11px] font-semibold tracking-wide text-ui-muted uppercase">{children}</h2>
 }
 
-export function Library({ className = '' }: { className?: string }) {
-  const [tab, setTab] = useState<Tab>('elements')
+/** `tabs` : onglets proposés (Grafio n'affiche que ceux qui servent à une image fixe). */
+export function Library({ className = '', tabs }: { className?: string; tabs?: Tab[] }) {
+  const [tab, setTab] = useState<Tab>(tabs?.[0] ?? 'elements')
+  const shown = tabs ? TABS.filter((t) => tabs.includes(t.id)) : TABS
   return (
     <aside className={`flex min-h-0 flex-col bg-ui-panel ${className}`}>
-      <nav className="grid shrink-0 grid-cols-5 border-b border-ui-line">
-        {TABS.map((t) => (
+      <nav className="grid shrink-0 border-b border-ui-line" style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }}>
+        {shown.map((t) => (
           <button
             key={t.id}
             type="button"

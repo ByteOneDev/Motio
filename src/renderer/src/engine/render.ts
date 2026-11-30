@@ -278,7 +278,7 @@ function bubblePath(ctx: Ctx, w: number, h: number, radius: number): void {
   ctx.closePath()
 }
 
-function polygon(kind: 'triangle' | 'star' | 'hexagon', w: number, h: number): { x: number; y: number }[] {
+export function polygon(kind: 'triangle' | 'star' | 'hexagon', w: number, h: number): { x: number; y: number }[] {
   if (kind === 'hexagon') {
     return Array.from({ length: 6 }, (_, i) => {
       const a = (i * Math.PI) / 3

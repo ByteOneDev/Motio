@@ -1,17 +1,27 @@
-# Motio
+# Suite Motio
 
-Motion design simple pour tutoriels et trailers.
+Trois applications de bureau (macOS) qui partagent le même moteur :
+
+| Dossier | Application | Pour quoi faire |
+| --- | --- | --- |
+| `.` (racine) | **Motio** | Motion design simple : tutoriels, trailers, titres animés |
+| [`cutio/`](cutio/README.md) | **Cutio** | Montage vidéo simple : couper, coller, transitions, zooms, voix off, export |
+| [`grafio/`](grafio/README.md) | **Grafio** | Images : logos vectoriels, retouche photo, pixel art, mise en page |
+
+Cutio et Grafio réutilisent les sources de Motio (rendu, textes, formes, son, export, vectorisation) :
+une amélioration du moteur profite aux trois.
 
 ## Démarrer
 
 ```bash
 npm install
-npm run dev        # application Electron avec rechargement à chaud
-npm run dev:web    # interface seule dans le navigateur : http://localhost:5180
-npm test           # tests du moteur et du store
+npm run dev          # Motio (Electron, rechargement à chaud)
+npm run cutio:dev    # Cutio
+npm run grafio:dev   # Grafio
+npm run dev:web      # Motio dans le navigateur : http://localhost:5180 (cutio:web → 5181, grafio:web → 5182)
+npm test             # tests des trois applications
 npm run typecheck
-npm run build      # build de production dans out/
-npm run dist       # application macOS : dist/Motio-0.1.0-arm64.dmg et dist/mac-arm64/Motio.app
+npm run dist         # Motio.app ; cutio:dist et grafio:dist pour les deux autres
 ```
 
 ## Écran Projets

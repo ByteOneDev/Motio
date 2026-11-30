@@ -2,12 +2,14 @@ import { clearKeyframes, keyState, toggleKeyframe } from '@/engine/animate'
 import type { AnimProp, Layer } from '@/model/schema'
 import { useEditor } from '@/store/editor'
 import { PROP_LABELS } from '../labels'
+import { useDesignMode } from './designMode'
 
 /**
  * Losange d'image clé à côté d'une propriété :
  * vide = non animée, contour = animée, plein = image clé à l'instant courant.
  */
 export function KeyButton({ layer, prop }: { layer: Layer; prop: AnimProp }) {
+  const design = useDesignMode()
   const time = useEditor((s) => s.time)
   const state = keyState(layer, prop, time)
   const label = PROP_LABELS[prop]
@@ -18,6 +20,7 @@ export function KeyButton({ layer, prop }: { layer: Layer; prop: AnimProp }) {
         ? `Retirer l'image clé · Alt+clic : supprimer l'animation`
         : `Ajouter une image clé ici · Alt+clic : supprimer l'animation`
 
+  if (design) return null
   return (
     <button
       type="button"
