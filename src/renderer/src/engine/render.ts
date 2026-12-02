@@ -319,26 +319,13 @@ function drawMedia(ctx: Ctx, layer: MediaLayer, dc: DrawContext, px: number): vo
     ctx.roundRect(-w / 2, -h / 2, w, h, Math.min(p.radius, w / 2, h / 2))
   }
 
-  if (p.shadow) {
-    ctx.save()
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)'
-    ctx.shadowBlur = 48 * px
-    ctx.shadowOffsetY = 18 * px
-    ctx.fillStyle = '#000000'
-    path()
-    ctx.fill()
-    ctx.restore()
-  }
-
-  ctx.save()
-  path()
-  ctx.clip()
+  // Zone de la source à afficher (recadrée en « Remplir »), puis resserrée par le zoom caméra.
+  let src = { sx: 0, sy: 0, sw: 1, sh: 1 }
+  let dest = { x: -w / 2, y: -h / 2, w, h }
   if (source && asset) {
     const iw = asset.width
     const ih = asset.height
-    // Zone de la source à afficher (recadrée en « Remplir »), puis resserrée par le zoom caméra.
-    let src = { sx: 0, sy: 0, sw: iw, sh: ih }
-    let dest = { x: -w / 2, y: -h / 2, w, h }
+    src = { sx: 0, sy: 0, sw: iw, sh: ih }
     if (p.fit === 'cover') {
       const s = Math.max(w / iw, h / ih)
       src = { sx: (iw - w / s) / 2, sy: (ih - h / s) / 2, sw: w / s, sh: h / s }
@@ -347,6 +334,29 @@ function drawMedia(ctx: Ctx, layer: MediaLayer, dc: DrawContext, px: number): vo
       dest = { x: (-iw * s) / 2, y: (-ih * s) / 2, w: iw * s, h: ih * s }
     }
     src = zoomRect(src, zoomAt(layer, dc.time), asset)
+  }
+
+  if (p.shadow) {
+    ctx.save()
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)'
+    ctx.shadowBlur = 48 * px
+    ctx.shadowOffsetY = 18 * px
+    if (source && asset?.kind === 'image') {
+      // Une image peut être transparente (logo, élément graphique) : l'ombre suit sa forme,
+      // au lieu d'un rectangle noir qui masquerait ce qu'il y a dessous.
+      ctx.drawImage(source, src.sx, src.sy, src.sw, src.sh, dest.x, dest.y, dest.w, dest.h)
+    } else {
+      ctx.fillStyle = '#000000'
+      path()
+      ctx.fill()
+    }
+    ctx.restore()
+  }
+
+  ctx.save()
+  path()
+  ctx.clip()
+  if (source && asset) {
     ctx.drawImage(source, src.sx, src.sy, src.sw, src.sh, dest.x, dest.y, dest.w, dest.h)
   } else {
     // Média absent ou en cours de chargement.

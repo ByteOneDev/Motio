@@ -57,6 +57,9 @@ const TECH_BPM = 112
 const ELECTRO_BPM = 124
 const AMBIENT_BPM = 70
 const CINE_BPM = 90
+const HAPPY_BPM = 118
+const CORPO_BPM = 96
+const CHIP_BPM = 140
 
 export const MUSIC: SoundDef[] = [
   {
@@ -226,6 +229,85 @@ export const MUSIC: SoundDef[] = [
       sweep(ctx, hall, length, 1.5, 3000, 200, 0.5)
     },
   },
+  {
+    id: 'music:happy',
+    kind: 'music',
+    bpm: HAPPY_BPM,
+    label: 'Pop joyeuse',
+    mood: 'Légère et souriante, pour un vlog ou une astuce',
+    duration: loopLength(HAPPY_BPM, 8),
+    loop: true,
+    build(ctx) {
+      const out = master(ctx, 0.8)
+      const room = reverb(ctx, out, 1.2, 0.18)
+      const b = 60 / HAPPY_BPM
+      const progression = [chord('C4', 'E4', 'G4'), chord('A3', 'C4', 'E4'), chord('F3', 'A3', 'C4'), chord('G3', 'B3', 'D4')]
+      const melody = ['E5', 'G5', 'A5', 'G5', 'E5', 'D5', 'C5', 'D5'].map(note)
+      beats(HAPPY_BPM, 8, (t, beat, bar) => {
+        const c = progression[bar % 4]
+        // Accords « ukulélé » : grattés en contretemps.
+        for (const off of [0, 0.5]) c.forEach((n, i) => pluck(ctx, room, t + off * b + i * 0.012, n, 0.55, 'triangle', 0.3))
+        if (beat === 0 || beat === 2) bass(ctx, out, t, c[0] - 12, b * 0.9, 0.75, 500)
+        if (beat === 0) kick(ctx, out, t, 0.8)
+        if (beat === 2) kick(ctx, out, t, 0.6)
+        if (beat === 1 || beat === 3) clap(ctx, room, t, 0.55)
+        hat(ctx, out, t + b / 2, 0.3)
+        if (bar >= 4 && beat % 2 === 0) bell(ctx, room, t, melody[(bar * 2 + beat / 2) % melody.length], 0.35, 0.6)
+      })
+    },
+  },
+  {
+    id: 'music:corporate',
+    kind: 'music',
+    bpm: CORPO_BPM,
+    label: 'Corporate inspirant',
+    mood: 'Positif et posé, pour présenter un projet',
+    duration: loopLength(CORPO_BPM, 8),
+    loop: true,
+    build(ctx) {
+      const out = master(ctx, 0.8)
+      const hall = reverb(ctx, out, 2.4, 0.3)
+      const echo = delay(ctx, hall, (60 / CORPO_BPM) * 0.5, 0.35, 0.3)
+      const b = 60 / CORPO_BPM
+      const progression = [chord('D4', 'F#4', 'A4'), chord('B3', 'D4', 'F#4'), chord('G3', 'B3', 'D4'), chord('A3', 'C#4', 'E4')]
+      beats(CORPO_BPM, 8, (t, beat, bar) => {
+        const c = progression[bar % 4]
+        if (beat === 0) pad(ctx, hall, t, c, b * 4, 0.5, 1500)
+        // Piano en croches répétées, comme dans les musiques de présentation.
+        for (let i = 0; i < 2; i++) keys(ctx, echo, t + (i * b) / 2, c[(beat + i) % 3] + 12, b * 0.4, 0.5)
+        if (bar >= 2) {
+          if (beat === 0) kick(ctx, out, t, 0.6)
+          if (beat === 2) snare(ctx, hall, t, 0.3)
+          hat(ctx, out, t, 0.2)
+        }
+        if (beat === 0) bass(ctx, out, t, c[0] - 24, b * 3.5, 0.6, 400)
+      })
+    },
+  },
+  {
+    id: 'music:chiptune',
+    kind: 'music',
+    bpm: CHIP_BPM,
+    label: 'Chiptune 8 bits',
+    mood: 'Rétro jeu vidéo, pour un trailer ou du pixel art',
+    duration: loopLength(CHIP_BPM, 8),
+    loop: true,
+    build(ctx) {
+      const out = master(ctx, 0.7)
+      const b = 60 / CHIP_BPM
+      const progression = [chord('A3', 'C4', 'E4'), chord('F3', 'A3', 'C4'), chord('C4', 'E4', 'G4'), chord('G3', 'B3', 'D4')]
+      const lead = ['A5', 'C6', 'E6', 'C6', 'B5', 'G5', 'E5', 'G5'].map(note)
+      beats(CHIP_BPM, 8, (t, beat, bar) => {
+        const c = progression[bar % 4]
+        // Arpège rapide en onde carrée, basse en onde triangle, batterie de bruit : le son des consoles 8 bits.
+        for (let i = 0; i < 4; i++) pluck(ctx, out, t + (i * b) / 4, c[i % 3] + 12, 0.45, 'square', 0.1)
+        for (let i = 0; i < 2; i++) bass(ctx, out, t + (i * b) / 2, c[0] - 12, b * 0.4, 0.6, 2000)
+        if (beat === 0 || beat === 2) kick(ctx, out, t, 0.7, 1.4)
+        if (beat === 1 || beat === 3) hat(ctx, out, t, 0.9, true)
+        if (bar % 2 === 1 || bar >= 4) pluck(ctx, out, t, lead[(bar * 4 + beat) % lead.length], 0.6, 'square', b * 0.8)
+      })
+    },
+  },
 ]
 
 // --- Bruitages -----------------------------------------------------------------
@@ -314,6 +396,79 @@ export const SFX: SoundDef[] = [
   sfx('shutter', 'Déclencheur photo', 'Capture d’écran', 0.4, (ctx, out) => {
     hat(ctx, out, 0, 1.2)
     clap(ctx, out, 0.06, 0.4)
+  }),
+  sfx('sparkle', 'Scintillement', 'Magie, apparition brillante', 1.6, (ctx, out) => {
+    const room = reverb(ctx, out, 1.4, 0.35)
+    const random = rng(5)
+    for (let i = 0; i < 10; i++) bell(ctx, room, i * 0.06 + random() * 0.02, note('C6') + Math.floor(random() * 14), 0.35, 0.5)
+  }),
+  sfx('tada', 'Fanfare', 'Réussite, félicitations', 2.2, (ctx, out) => {
+    const hall = reverb(ctx, out, 1.8, 0.3)
+    snare(ctx, hall, 0, 0.5)
+    snare(ctx, hall, 0.12, 0.6)
+    pad(ctx, hall, 0.25, chord('C4', 'E4', 'G4', 'C5'), 1.3, 1, 2600)
+    hat(ctx, hall, 0.25, 1, true)
+  }),
+  sfx('coin', 'Pièce', 'Bonus, point gagné', 0.6, (ctx, out) => {
+    tone(ctx, out, 0, midiHz('B5'), 0.08, 0.4, 'square')
+    tone(ctx, out, 0.08, midiHz('E6'), 0.4, 0.4, 'square')
+  }),
+  sfx('levelup', 'Niveau supérieur', 'Progression, déblocage', 1.2, (ctx, out) => {
+    ;['C5', 'E5', 'G5', 'C6', 'E6', 'G6'].forEach((n, i) => tone(ctx, out, i * 0.07, midiHz(n), 0.12, 0.35, 'square'))
+    tone(ctx, out, 0.42, midiHz('C7'), 0.6, 0.3, 'triangle')
+  }),
+  sfx('bloop', 'Bloop', 'Bulle, élément qui disparaît', 0.4, (ctx, out) => tone(ctx, out, 0, 900, 0.3, 0.7, 'sine', 180)),
+  sfx('swipe', 'Glissement', 'Changement de page, carte glissée', 0.5, (ctx, out) => sweep(ctx, out, 0, 0.35, 6000, 900, 0.6, [0.6, -0.6])),
+  sfx('drop', 'Chute', 'Élément qui tombe', 0.9, (ctx, out) => {
+    tone(ctx, out, 0, 1200, 0.6, 0.5, 'triangle', 90)
+    kick(ctx, out, 0.6, 0.6)
+  }),
+  sfx('boom', 'Boom grave', 'Basse profonde sous un titre', 3, (ctx, out) => {
+    const hall = reverb(ctx, out, 2.8, 0.4)
+    kick(ctx, hall, 0, 1.4, 0.45)
+    tone(ctx, hall, 0, 70, 2.4, 0.8, 'sine', 35)
+  }),
+  sfx('magic', 'Magie', 'Transformation, effet spécial', 2, (ctx, out) => {
+    const room = reverb(ctx, out, 2, 0.4)
+    sweep(ctx, room, 0, 1.2, 400, 8000, 0.5)
+    for (let i = 0; i < 6; i++) bell(ctx, room, 0.3 + i * 0.12, note('E6') + i * 2, 0.3, 0.8)
+  }),
+  sfx('heartbeat', 'Battement de cœur', 'Suspense, émotion', 2.2, (ctx, out) => {
+    for (const t of [0, 1]) {
+      kick(ctx, out, t, 0.9, 0.5)
+      kick(ctx, out, t + 0.22, 0.6, 0.5)
+    }
+  }),
+  sfx('drumroll', 'Roulement de tambour', 'Avant une annonce', 2.8, (ctx, out) => {
+    const room = reverb(ctx, out, 1.2, 0.25)
+    for (let t = 0; t < 2.2; t += 0.045) snare(ctx, room, t, 0.18 + (t / 2.2) * 0.4)
+    kick(ctx, room, 2.25, 1)
+    hat(ctx, room, 2.25, 1.2, true)
+  }),
+  sfx('buzzer', 'Mauvaise réponse', 'Jeu, erreur', 0.9, (ctx, out) => {
+    tone(ctx, out, 0, 150, 0.7, 0.45, 'sawtooth')
+    tone(ctx, out, 0, 155, 0.7, 0.45, 'square')
+  }),
+  sfx('cash', 'Caisse enregistreuse', 'Vente, prix, argent', 1.4, (ctx, out) => {
+    tick(ctx, out, 0, 1500, 0.4)
+    tick(ctx, out, 0.08, 1700, 0.4)
+    bell(ctx, reverb(ctx, out, 1, 0.2), 0.18, note('C7'), 0.8, 1)
+  }),
+  sfx('applause', 'Applaudissements', 'Fin de vidéo, bravo', 3.2, (ctx, out) => {
+    const room = reverb(ctx, out, 1.5, 0.35)
+    const random = rng(17)
+    for (let t = 0; t < 2.9; t += 0.012 + random() * 0.02) clap(ctx, room, t, 0.15 + random() * 0.2 * Math.min(1, (2.9 - t) * 1.5))
+  }),
+  sfx('ticktock', 'Tic-tac', 'Minuteur, temps qui passe', 4, (ctx, out) => {
+    for (let i = 0; i < 8; i++) tick(ctx, out, i * 0.5, i % 2 ? 1300 : 1700, 0.35)
+  }),
+  sfx('typewriter', 'Machine à écrire', 'Texte qui s’écrit, ancienne façon', 2.4, (ctx, out) => {
+    const random = rng(4)
+    for (let t = 0; t < 1.8; t += 0.09 + random() * 0.06) {
+      tick(ctx, out, t, 600 + random() * 300, 0.4)
+      clap(ctx, out, t, 0.1)
+    }
+    bell(ctx, out, 2, note('F6'), 0.6, 0.35)
   }),
 ]
 

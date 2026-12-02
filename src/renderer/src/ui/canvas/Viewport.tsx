@@ -9,7 +9,9 @@ import type { Layer } from '@/model/schema'
 import { useEditor } from '@/store/editor'
 import { useView } from '@/store/view'
 import { useFontsVersion } from '../fonts'
-import { ASSET_MIME, findItem, LIBRARY_MIME } from '../library/items'
+import { ASSET_MIME, findItem, LIBRARY_MIME, STICKER_MIME } from '../library/items'
+import { findSticker } from '@/assets/stickers'
+import { insertArtwork } from '../vector/vectorActions'
 import { insertUserAsset, USER_ASSET_MIME, useUserAssets } from '../assets/userAssets'
 import { browserMedia, endMediaFrame, hasFiles, importFiles, onMediaChange } from '../media'
 
@@ -301,6 +303,12 @@ export function Viewport() {
       return
     }
     const s = useEditor.getState()
+    const sticker = findSticker(e.dataTransfer.getData(STICKER_MIME))
+    if (sticker) {
+      e.preventDefault()
+      insertArtwork(sticker.art, sticker.label, { kind: 'insert', at }, 'none', 0.35)
+      return
+    }
     const userAssetId = e.dataTransfer.getData(USER_ASSET_MIME)
     if (userAssetId) {
       e.preventDefault()
@@ -360,7 +368,7 @@ export function Viewport() {
       onPointerLeave={() => !drag.current && setHover(null)}
       onDoubleClick={onDoubleClick}
       onDragOver={(e) => {
-        if (hasFiles(e) || e.dataTransfer.types.includes(LIBRARY_MIME) || e.dataTransfer.types.includes(ASSET_MIME) || e.dataTransfer.types.includes(USER_ASSET_MIME)) {
+        if (hasFiles(e) || e.dataTransfer.types.includes(LIBRARY_MIME) || e.dataTransfer.types.includes(ASSET_MIME) || e.dataTransfer.types.includes(USER_ASSET_MIME) || e.dataTransfer.types.includes(STICKER_MIME)) {
           e.preventDefault()
           e.dataTransfer.dropEffect = 'copy'
         }

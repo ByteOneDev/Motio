@@ -24,6 +24,7 @@ import {
   type TitleClip,
   type TransitionKind,
 } from './model'
+import { stickerDataUrl, type Sticker } from '@/assets/stickers'
 import { missingMedia, relinkMedia } from './media'
 import { useCutio } from './store'
 
@@ -56,6 +57,21 @@ export function addFree(track: FreeTrack, m: MediaItem, start: number, range?: {
   }
   useCutio.getState().apply(`Ajouter ${m.name}`, (e) => ({ ...e, [track]: [...e[track], clip] }))
   useCutio.getState().select({ track, ids: [clip.id] })
+}
+
+/** Élément graphique de la suite (flèche, bulle, badge…) posé en incrustation à la tête de lecture. */
+export function addSticker(sticker: Sticker): void {
+  const s = useCutio.getState()
+  const src = stickerDataUrl(sticker)
+  let m = s.edit.media.find((x) => x.src === src)
+  if (!m) {
+    m = { id: newId(), kind: 'image', name: sticker.label, src, path: null, width: sticker.art.width + 24, height: sticker.art.height + 24, duration: 0, generated: null, thumb: src }
+    const item = m
+    s.apply(`Ajouter ${sticker.label}`, (e) => ({ ...e, media: [...e.media, item] }))
+  }
+  const clip = { ...freeClipFor(m, now()), out: 3, x: 0.5, y: 0.45, size: 0.3, fadeIn: 0.25, fadeOut: 0.25 }
+  useCutio.getState().apply(`Ajouter ${sticker.label}`, (e) => ({ ...e, overlays: [...e.overlays, clip] }))
+  useCutio.getState().select({ track: 'overlays', ids: [clip.id] })
 }
 
 export function addTitle(style: string, text = 'Votre titre', position: TitleClip['position'] = 'center'): void {

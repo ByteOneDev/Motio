@@ -10,6 +10,7 @@ professionnels. Quatre pages, comme dans DaVinci Resolve :
   dupliquer, raccourcir par les bords, réordonner en glissant. Transitions sur chaque coupe (fondu
   enchaîné, fondu au noir, glissement, zoom, volet, flou). **Zooms** faciles : un clic pour en
   ajouter un, un clic sur l'image pour choisir son centre. Modèles de titres.
+  Onglet **Éléments** : flèches, bulles, badges, soulignements… posés en incrustation.
 - **Son** : musiques et bruitages libres de droits, enregistrement de voix off (avec lecture du
   montage pendant la prise), mixage par piste.
 - **Export** : tout le montage ou un extrait (points I / O), 720p, 1080p ou 1440p, MP4 (H.264) ou
@@ -28,4 +29,3 @@ morceaux du même rush de se chevaucher pendant une transition.
 - Vitesse des clips (ralenti, accéléré), détacher le son d'une vidéo, plusieurs pistes vidéo libres.
 - Export 4K : même code, seulement plus lent et plus gourmand en mémoire. À activer plus tard.
 - Écran d'accueil des projets et mises à jour automatiques (déjà en place dans Motio, à brancher).
-- Bibliothèque de modèles et d'assets à enrichir.

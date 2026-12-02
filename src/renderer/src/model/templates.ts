@@ -1,6 +1,8 @@
 import { findSound } from '@/audio/library'
 import { ACCENT, createAudioLayer, createEmphasis, createIcon, createInOut, createShape, createText, generatedAsset, uniqueName, unit } from './factories'
+import { findSticker } from '@/assets/stickers'
 import type { Asset, AudioLayer, InOutPreset, Layer, Project } from './schema'
+import { createVectorLayers, type Cascade } from './vector'
 
 /**
  * Modèles de scènes : un ensemble de calques déjà animés, inséré à la tête de lecture.
@@ -39,6 +41,19 @@ function timed<L extends Layer>(project: Project, layer: L, start: number, end: 
 
 function pick(a: Anim) {
   return { ...(a.duration ? { duration: a.duration } : {}), ...(a.direction ? { direction: a.direction } : {}) }
+}
+
+/**
+ * Élément graphique de la bibliothèque, centré en (x, y) et large de `width` : un calque par
+ * partie du dessin, qui entrent en cascade.
+ */
+function sticker(p: Project, id: string, x: number, y: number, width: number, start: number, end: number, prefix: string, cascade: Cascade = 'pop'): Layer[] {
+  const s = findSticker(id)
+  if (!s) return []
+  const height = (width * s.art.height) / s.art.width
+  const layers = createVectorLayers(p, s.art, { box: { x: x - width / 2, y: y - height / 2, width, height }, start, end, cascade, prefix })
+  for (const l of layers) l.animOut = createInOut('fade', l, p, false)
+  return layers
 }
 
 function named<L extends Layer>(layer: L, prefix: string, name: string): L {
@@ -441,6 +456,286 @@ export const TEMPLATES: Template[] = [
         named(timed(p, flash, 2.4, 2.9, { preset: 'fade', duration: 0.04 }, { preset: 'fade', duration: 0.46 }), 'Révélation', 'Flash'),
         kit.sound('sfx:riser', 0, 'Révélation · Montée'),
         kit.sound('sfx:impact', 2.4, 'Révélation · Impact'),
+      ]
+    },
+  },
+  {
+    id: 'social',
+    label: 'Réseaux sociaux',
+    description: 'Pseudo dans une pastille, avec son icône',
+    length: 5,
+    thumbTime: 1.5,
+    build(p) {
+      const u = unit(p)
+      const y = p.height - 140 * u
+      const pill = createShape(p, 'pill', { x: 330 * u, y })
+      pill.transform.width = 460 * u
+      pill.transform.height = 96 * u
+      pill.props.fill = '#ffffff'
+      const icon = createIcon(p, 'at-sign', 'Arobase', { x: 150 * u, y })
+      icon.transform.width = icon.transform.height = 56 * u
+      icon.props.color = ACCENT
+      const handle = createText(p, 'subtitle', { x: 360 * u, y }, '@votrepseudo')
+      Object.assign(handle.props, { color: '#101218', fontWeight: 700, fontSize: 40 * u })
+      return [
+        named(timed(p, pill, 0, 5, { preset: 'wipe', direction: 'right' }, { preset: 'fade' }), 'Réseaux', 'Pastille'),
+        named(timed(p, icon, 0.25, 5, { preset: 'pop' }, { preset: 'fade' }), 'Réseaux', 'Icône'),
+        named(timed(p, handle, 0.4, 5, { preset: 'typewriter', duration: 0.8 }, { preset: 'fade' }), 'Réseaux', 'Pseudo'),
+      ]
+    },
+  },
+  {
+    id: 'stat',
+    label: 'Chiffre clé',
+    description: 'Grand chiffre, légende et étincelles',
+    length: 4,
+    thumbTime: 1.6,
+    build(p, kit) {
+      const u = unit(p)
+      const cx = p.width / 2
+      const cy = p.height / 2
+      const value = createText(p, 'impact', { x: cx, y: cy - 30 * u }, '+250 %')
+      Object.assign(value.props, { fontSize: 240 * u, color: '#ffd60a' })
+      const caption = createText(p, 'subtitle', { x: cx, y: cy + 130 * u }, 'de vues en un mois')
+      const valueLayer = named(timed(p, value, 0, 4, { preset: 'zoom', duration: 0.5 }, { preset: 'fade' }), 'Chiffre', 'Valeur')
+      valueLayer.emphasis = { ...createEmphasis('pulse', valueLayer), at: 0.6 }
+      return [
+        valueLayer,
+        named(timed(p, caption, 0.5, 4, { preset: 'slide' }, { preset: 'fade' }), 'Chiffre', 'Légende'),
+        ...sticker(p, 'deco-sparkles', cx + 360 * u, cy - 170 * u, 200 * u, 0.4, 4, 'Chiffre'),
+        kit.sound('sfx:success', 0.1, 'Chiffre · Succès'),
+      ]
+    },
+  },
+  {
+    id: 'steps',
+    label: 'Étapes 1-2-3',
+    description: 'Trois étapes numérotées qui apparaissent tour à tour',
+    length: 6,
+    thumbTime: 2.6,
+    build(p) {
+      const u = unit(p)
+      const cy = p.height / 2
+      const labels = ['Installer', 'Configurer', 'Publier']
+      const colors = ['#7c5cff', '#ff4d8d', '#2ec4b6']
+      return labels.flatMap((label, i) => {
+        const x = p.width / 2 + (i - 1) * 460 * u
+        const t = 0.3 + i * 0.6
+        const dot = createShape(p, 'ellipse', { x, y: cy - 60 * u })
+        dot.transform.width = dot.transform.height = 150 * u
+        dot.props.fill = colors[i]
+        const n = createText(p, 'impact', { x, y: cy - 55 * u }, String(i + 1))
+        n.props.fontSize = 100 * u
+        const text = createText(p, 'subtitle', { x, y: cy + 90 * u }, label)
+        Object.assign(text.props, { color: '#ffffff', fontWeight: 700 })
+        return [
+          named(timed(p, dot, t, 6, { preset: 'pop' }, { preset: 'fade' }), 'Étapes', `Rond ${i + 1}`),
+          named(timed(p, n, t + 0.1, 6, { preset: 'pop' }, { preset: 'fade' }), 'Étapes', `Numéro ${i + 1}`),
+          named(timed(p, text, t + 0.25, 6, { preset: 'slide' }, { preset: 'fade' }), 'Étapes', label),
+        ]
+      })
+    },
+  },
+  {
+    id: 'before-after',
+    label: 'Avant / Après',
+    description: 'Deux étiquettes séparées par une flèche',
+    length: 5,
+    thumbTime: 1.8,
+    build(p) {
+      const u = unit(p)
+      const y = 150 * u
+      const before = createText(p, 'label', { x: p.width * 0.25, y }, 'AVANT')
+      before.props.highlight!.color = '#ef4444'
+      const after = createText(p, 'label', { x: p.width * 0.75, y }, 'APRÈS')
+      after.props.highlight!.color = '#22c55e'
+      const divider = createShape(p, 'line', { x: p.width / 2, y: p.height / 2 })
+      divider.transform.width = p.height * 0.85
+      divider.transform.rotation = 90
+      divider.props.stroke = '#ffffff'
+      divider.props.strokeWidth = 6 * u
+      return [
+        named(timed(p, divider, 0, 5, { preset: 'draw', duration: 0.6 }, { preset: 'fade' }), 'Avant-après', 'Séparation'),
+        named(timed(p, before, 0.3, 5, { preset: 'pop' }, { preset: 'fade' }), 'Avant-après', 'Avant'),
+        named(timed(p, after, 0.6, 5, { preset: 'pop' }, { preset: 'fade' }), 'Avant-après', 'Après'),
+        ...sticker(p, 'arrow-bold', p.width / 2, y, 150 * u, 0.9, 5, 'Avant-après'),
+      ]
+    },
+  },
+  {
+    id: 'promo',
+    label: 'Promotion',
+    description: 'Explosion « -50 % » qui se balance',
+    length: 4,
+    thumbTime: 1.4,
+    build(p, kit) {
+      const u = unit(p)
+      const x = p.width - 300 * u
+      const y = 280 * u
+      const burst = sticker(p, 'badge-burst', x, y, 380 * u, 0, 4, 'Promo')
+      const price = createText(p, 'impact', { x, y: y + 4 * u }, '-50 %')
+      Object.assign(price.props, { fontSize: 110 * u, color: '#ffffff' })
+      price.transform.rotation = -10
+      const priceLayer = named(timed(p, price, 0.25, 4, { preset: 'pop' }, { preset: 'pop' }), 'Promo', 'Prix')
+      const note = createText(p, 'label', { x, y: y + 230 * u }, 'Offre limitée')
+      for (const l of [...burst, priceLayer]) l.emphasis = { ...createEmphasis('wobble', l), at: 0.8, repeat: true, duration: 1.4 }
+      return [...burst, priceLayer, named(timed(p, note, 0.6, 4, { preset: 'slide', direction: 'up' }, { preset: 'fade' }), 'Promo', 'Mention'), kit.sound('sfx:pop', 0.25, 'Promo · Pop')]
+    },
+  },
+  {
+    id: 'quiz',
+    label: 'Le saviez-vous ?',
+    description: 'Bulle de pensée et question',
+    length: 5,
+    thumbTime: 1.8,
+    build(p, kit) {
+      const u = unit(p)
+      const cx = p.width / 2
+      const cy = p.height / 2
+      const bubble = sticker(p, 'bubble-think', cx, cy, 900 * u, 0, 5, 'Quiz')
+      const question = createText(p, 'title', { x: cx + 20 * u, y: cy - 40 * u }, 'Le saviez-vous ?')
+      Object.assign(question.props, { color: '#101218', fontSize: 84 * u })
+      return [...bubble, named(timed(p, question, 0.6, 5, { preset: 'typewriter', duration: 0.9 }, { preset: 'fade' }), 'Quiz', 'Question'), kit.sound('sfx:ding', 0.6, 'Quiz · Ding')]
+    },
+  },
+  {
+    id: 'endscreen',
+    label: 'Écran de fin',
+    description: 'Deux emplacements de vidéos, remerciement et bouton',
+    length: 8,
+    thumbTime: 2,
+    build(p) {
+      const u = unit(p)
+      const thanks = createText(p, 'title', { x: p.width / 2, y: 170 * u }, 'Merci d’avoir regardé !')
+      thanks.props.fontSize = 80 * u
+      const slots = [-1, 1].map((side, i) => {
+        const box = createShape(p, 'rect', { x: p.width / 2 + side * 380 * u, y: p.height / 2 + 30 * u })
+        box.transform.width = 640 * u
+        box.transform.height = 360 * u
+        box.props.fill = '#ffffff14'
+        box.props.stroke = '#ffffff'
+        box.props.strokeWidth = 4 * u
+        box.props.radius = 20 * u
+        return named(timed(p, box, 0.3 + i * 0.2, 8, { preset: 'zoom' }, { preset: 'fade' }), 'Écran de fin', `Vidéo ${i + 1}`)
+      })
+      const button = createText(p, 'label', { x: p.width / 2, y: p.height - 120 * u }, 'S’abonner')
+      button.props.highlight = { color: '#ff0033', padding: 24 * u, radius: 14 * u }
+      const buttonLayer = named(timed(p, button, 0.8, 8, { preset: 'pop' }, { preset: 'fade' }), 'Écran de fin', 'Bouton')
+      buttonLayer.emphasis = { ...createEmphasis('pulse', buttonLayer), at: 1.5, repeat: true }
+      return [named(timed(p, thanks, 0, 8, { preset: 'slide', direction: 'down' }, { preset: 'fade' }), 'Écran de fin', 'Merci'), ...slots, buttonLayer]
+    },
+  },
+  {
+    id: 'warning',
+    label: 'Attention',
+    description: 'Avertissement qui tremble, avec son',
+    length: 3.5,
+    thumbTime: 1,
+    build(p, kit) {
+      const u = unit(p)
+      const x = p.width / 2
+      const y = 160 * u
+      const icon = createIcon(p, 'triangle-alert', 'Danger', { x: x - 260 * u, y })
+      icon.props.color = '#ffd60a'
+      icon.transform.width = icon.transform.height = 110 * u
+      const text = createText(p, 'label', { x: x + 40 * u, y }, 'Attention : ne pas sauter cette étape')
+      text.props.highlight!.color = '#ef4444'
+      const layers = [named(timed(p, icon, 0, 3.5, { preset: 'pop' }, { preset: 'fade' }), 'Attention', 'Icône'), named(timed(p, text, 0.15, 3.5, { preset: 'slide', direction: 'right' }, { preset: 'fade' }), 'Attention', 'Texte')]
+      for (const l of layers) l.emphasis = { ...createEmphasis('shake', l), at: 0.4, duration: 0.6 }
+      return [...layers, kit.sound('sfx:error', 0.35, 'Attention · Alerte')]
+    },
+  },
+  {
+    id: 'highlight-word',
+    label: 'Mot surligné',
+    description: 'Titre souligné au pinceau',
+    length: 4,
+    thumbTime: 1.6,
+    build(p) {
+      const u = unit(p)
+      const cx = p.width / 2
+      const cy = p.height / 2
+      const title = createText(p, 'impact', { x: cx, y: cy }, 'L’essentiel')
+      title.props.fontSize = 180 * u
+      const mark = sticker(p, 'mark-underline', cx, cy + 105 * u, 720 * u, 0.5, 4, 'Surligné', 'draw')
+      return [named(timed(p, title, 0, 4, { preset: 'slide', direction: 'up' }, { preset: 'fade' }), 'Surligné', 'Titre'), ...mark]
+    },
+  },
+  {
+    id: 'logo-reveal',
+    label: 'Logo animé',
+    description: 'Rayons, étincelles et nom de la marque',
+    length: 5,
+    thumbTime: 2,
+    build(p, kit) {
+      const u = unit(p)
+      const cx = p.width / 2
+      const cy = p.height / 2 - 40 * u
+      const disc = createShape(p, 'ellipse', { x: cx, y: cy })
+      disc.transform.width = disc.transform.height = 260 * u
+      disc.props.fill = ACCENT
+      const name = createText(p, 'title', { x: cx, y: cy + 330 * u }, 'Votre marque')
+      return [
+        ...sticker(p, 'deco-rays', cx, cy, 520 * u, 0.5, 5, 'Logo', 'draw'),
+        named(timed(p, disc, 0, 5, { preset: 'pop', duration: 0.5 }, { preset: 'fade' }), 'Logo', 'Disque'),
+        ...sticker(p, 'deco-sparkle', cx, cy, 150 * u, 0.4, 5, 'Logo'),
+        named(timed(p, name, 0.9, 5, { preset: 'blur', duration: 0.7 }, { preset: 'fade' }), 'Logo', 'Nom'),
+        kit.sound('sfx:whoosh', 0, 'Logo · Whoosh'),
+        kit.sound('sfx:sparkle', 0.4, 'Logo · Scintillement'),
+      ]
+    },
+  },
+  {
+    id: 'tip',
+    label: 'Astuce',
+    description: 'Ampoule, titre et conseil dans un encadré',
+    length: 6,
+    thumbTime: 2,
+    build(p) {
+      const u = unit(p)
+      const x = p.width - 420 * u
+      const y = p.height / 2
+      const card = createShape(p, 'rect', { x, y })
+      card.transform.width = 700 * u
+      card.transform.height = 300 * u
+      card.props.fill = '#101218e6'
+      card.props.stroke = '#ffd60a'
+      card.props.strokeWidth = 4 * u
+      const bulb = createIcon(p, 'lightbulb', 'Idée', { x: x - 260 * u, y: y - 80 * u })
+      bulb.props.color = '#ffd60a'
+      bulb.transform.width = bulb.transform.height = 80 * u
+      const head = createText(p, 'subtitle', { x: x - 80 * u, y: y - 80 * u }, 'Astuce')
+      Object.assign(head.props, { color: '#ffd60a', fontWeight: 800, align: 'left' })
+      const body = createText(p, 'body', { x, y: y + 40 * u }, 'Maintenez Maj pour garder les proportions.')
+      body.props.autoWidth = false
+      body.transform.width = 600 * u
+      const bulbLayer = named(timed(p, bulb, 0.3, 6, { preset: 'pop' }, { preset: 'fade' }), 'Astuce', 'Ampoule')
+      bulbLayer.emphasis = { ...createEmphasis('flash', bulbLayer), at: 0.5 }
+      return [
+        named(timed(p, card, 0, 6, { preset: 'slide', direction: 'left' }, { preset: 'fade' }), 'Astuce', 'Encadré'),
+        bulbLayer,
+        named(timed(p, head, 0.4, 6, { preset: 'fade' }, { preset: 'fade' }), 'Astuce', 'Titre'),
+        named(timed(p, body, 0.6, 6, { preset: 'typewriter', duration: 1.4 }, { preset: 'fade' }), 'Astuce', 'Conseil'),
+      ]
+    },
+  },
+  {
+    id: 'thanks',
+    label: 'Merci !',
+    description: 'Visage, cœurs et confettis',
+    length: 4,
+    thumbTime: 1.6,
+    build(p, kit) {
+      const u = unit(p)
+      const cx = p.width / 2
+      const cy = p.height / 2
+      const text = createText(p, 'impact', { x: cx, y: cy + 150 * u }, 'Merci !')
+      text.props.fontSize = 150 * u
+      return [
+        ...sticker(p, 'deco-confetti', cx, cy - 20 * u, 1100 * u, 0.3, 4, 'Merci', 'fade'),
+        ...sticker(p, 'face-love', cx, cy - 90 * u, 260 * u, 0, 4, 'Merci'),
+        named(timed(p, text, 0.4, 4, { preset: 'pop' }, { preset: 'fade' }), 'Merci', 'Texte'),
+        kit.sound('sfx:tada', 0.3, 'Merci · Fanfare'),
       ]
     },
   },

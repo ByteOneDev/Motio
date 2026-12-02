@@ -95,3 +95,29 @@ describe('exports', () => {
     })
   })
 })
+
+describe('sprites de départ', () => {
+  it('font 16 × 16 et n’utilisent que des couleurs connues', async () => {
+    const { SPRITES, SPRITE_COLORS, spriteRgba } = await import('./pixel/sprites')
+    expect(SPRITES.length).toBeGreaterThanOrEqual(8)
+    for (const s of SPRITES) {
+      expect(s.rows, s.id).toHaveLength(16)
+      for (const row of s.rows) {
+        expect(row.length, `${s.id} : « ${row} »`).toBe(16)
+        for (const ch of row) expect(ch === '.' || ch in SPRITE_COLORS, `${s.id} : ${ch}`).toBe(true)
+      }
+      expect(spriteRgba(s).some((v, i) => i % 4 === 3 && v === 255)).toBe(true)
+    }
+  })
+
+  it('sont symétriques là où ils doivent l’être (contour)', async () => {
+    const { SPRITES } = await import('./pixel/sprites')
+    for (const id of ['heart', 'coin', 'gem', 'potion', 'tree']) {
+      const s = SPRITES.find((x) => x.id === id)!
+      for (const row of s.rows) {
+        const outline = [...row].map((c) => (c === 'K' ? 'K' : '.')).join('')
+        expect(outline.slice(0, 15), `${id} : ${row}`).toBe([...outline.slice(0, 15)].reverse().join(''))
+      }
+    }
+  })
+})

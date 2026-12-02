@@ -53,7 +53,7 @@ function drawnImageBox(layer: MediaLayer, aspect: number): Box {
  * Ajoute les éléments du dessin comme calques séparés et les sélectionne.
  * Renvoie le nombre de calques créés.
  */
-export function insertArtwork(art: VectorArtwork, name: string, target: VectorTarget, cascade: Cascade = 'none'): number {
+export function insertArtwork(art: VectorArtwork, name: string, target: VectorTarget, cascade: Cascade = 'none', fraction = 0.6): number {
   const s = useEditor.getState()
   const project = s.project
   const prefix = baseName(name)
@@ -87,7 +87,7 @@ export function insertArtwork(art: VectorArtwork, name: string, target: VectorTa
   }
 
   const at = target.kind === 'insert' ? target.at : undefined
-  const fit = defaultBox(project, art)
+  const fit = defaultBox(project, art, fraction)
   const box = at ? { ...fit, x: at.x - fit.width / 2, y: at.y - fit.height / 2 } : fit
   const start = Math.min(s.time, Math.max(0, project.duration - 0.5))
   const layers = createVectorLayers(project, art, { box, start, end: project.duration, cascade, prefix })

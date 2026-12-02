@@ -161,6 +161,13 @@ export function newDesign(mode: DesignMode, format: PageFormat, name?: string): 
   if (useDesign.getState().active === mode) show(doc.pages[0])
 }
 
+/** Nouveau document à partir d'une page déjà composée (modèle). */
+export function newDesignFromPage(mode: DesignMode, page: Project, name: string): void {
+  const doc: DesignDoc = { ...newDoc(mode), name, pages: [page] }
+  useDesign.getState().setDoc(mode, doc)
+  if (useDesign.getState().active === mode) show(page)
+}
+
 export function serializeDesign(mode: DesignMode): unknown {
   const d = useDesign.getState().docs[mode]
   // Les vidéos et sons n'ont pas leur place dans une image : seules les images sont gardées.

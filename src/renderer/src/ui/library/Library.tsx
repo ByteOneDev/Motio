@@ -29,7 +29,9 @@ import {
 } from 'lucide-react'
 import { createElement, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { MUSIC, SFX, type SoundDef } from '@/audio/library'
-import { ICONS, type IconNode } from '@/model/icons'
+import { ICON_CATEGORIES, searchIcons, type IconNode } from '@/model/icons'
+import { STICKER_CATEGORIES, STICKERS, stickerDataUrl, type Sticker } from '@/assets/stickers'
+import { insertArtwork } from '../vector/vectorActions'
 import { createAudioLayer, createMedia, TEXT_STYLES, BACKGROUND_PRESETS, type TextStyle } from '@/model/factories'
 import type { Asset } from '@/model/schema'
 import { useEditor } from '@/store/editor'
@@ -62,6 +64,7 @@ import {
   insertTemplate,
   LIBRARY_MIME,
   SHAPE_ITEMS,
+  STICKER_MIME,
   TEMPLATES,
   templateThumb,
   TEXT_ITEMS,
@@ -247,6 +250,7 @@ function ElementsTab() {
           ))}
         </div>
       </section>
+      <StickerBrowser />
       <section>
         <SectionTitle>Tutoriel</SectionTitle>
         <div className="grid grid-cols-3 gap-1.5">
@@ -273,17 +277,102 @@ function ElementsTab() {
           ))}
         </div>
       </section>
-      <section>
-        <SectionTitle>Icônes</SectionTitle>
-        <div className="grid grid-cols-5 gap-1">
-          {ICON_ITEMS.map((item, i) => (
-            <DraggableTile key={item.id} item={item} className="flex aspect-square items-center justify-center">
-              <IconPreview node={ICONS[i].node} />
-            </DraggableTile>
-          ))}
-        </div>
-      </section>
+      <IconBrowser />
     </div>
+  )
+}
+
+/** Filtres par catégorie (« Tout » en premier). */
+function Chips({ value, options, onChange }: { value: string; options: { id: string; label: string }[]; onChange: (id: string) => void }) {
+  return (
+    <div className="mb-2 flex flex-wrap gap-1">
+      {[{ id: 'all', label: 'Tout' }, ...options].map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          onClick={() => onChange(o.id)}
+          className={`rounded-full px-2 py-0.5 text-[10px] ${value === o.id ? 'bg-accent text-white' : 'bg-ui-raised text-ui-muted hover:text-ui-text'}`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Éléments graphiques : chaque partie du dessin arrive dans son propre calque. */
+function StickerBrowser() {
+  const [category, setCategory] = useState('all')
+  const shown = category === 'all' ? STICKERS : STICKERS.filter((s) => s.category === category)
+  return (
+    <section>
+      <SectionTitle>Éléments graphiques</SectionTitle>
+      <Chips value={category} options={STICKER_CATEGORIES.map((c) => ({ id: c.id, label: c.label.split(' ')[0] }))} onChange={setCategory} />
+      <div className="grid grid-cols-3 gap-1.5">
+        {shown.map((s) => (
+          <StickerTile key={s.id} sticker={s} />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+const stickerUrls = new Map<string, string>()
+
+function StickerTile({ sticker }: { sticker: Sticker }) {
+  let url = stickerUrls.get(sticker.id)
+  if (!url) stickerUrls.set(sticker.id, (url = stickerDataUrl(sticker)))
+  return (
+    <button
+      type="button"
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.setData(STICKER_MIME, sticker.id)
+        e.dataTransfer.effectAllowed = 'copy'
+      }}
+      onClick={() => insertArtwork(sticker.art, sticker.label, { kind: 'insert' }, 'none', 0.35)}
+      title={`${sticker.label} — un calque par élément (cliquer ou glisser sur le canevas)`}
+      className={`${tileClass} flex aspect-square items-center justify-center bg-[repeating-conic-gradient(#4a505c_0_25%,#3d424d_0_50%)] bg-[length:10px_10px] p-1.5`}
+    >
+      <img src={url} alt={sticker.label} draggable={false} className="max-h-full max-w-full" />
+    </button>
+  )
+}
+
+/** Icônes : recherche (sans accents) et catégories. */
+function IconBrowser() {
+  const [query, setQuery] = useState('')
+  const [category, setCategory] = useState('all')
+  const found = searchIcons(query).filter((i) => category === 'all' || i.category === category)
+  const items = new Map(ICON_ITEMS.map((it) => [it.id, it]))
+  const [limit, setLimit] = useState(60)
+  return (
+    <section>
+      <SectionTitle>Icônes</SectionTitle>
+      <input
+        value={query}
+        onChange={(e) => (setQuery(e.target.value), setLimit(60))}
+        placeholder="Rechercher (ex. flèche, café, vidéo)"
+        className="mb-2 h-7 w-full rounded bg-ui-raised px-2 text-[12px] text-ui-text outline-none placeholder:text-ui-faint focus:ring-1 focus:ring-accent"
+      />
+      {!query && <Chips value={category} options={ICON_CATEGORIES} onChange={(c) => (setCategory(c), setLimit(60))} />}
+      <div className="grid grid-cols-5 gap-1">
+        {found.slice(0, limit).map((icon) => {
+          const item = items.get(`icon:${icon.id}`)!
+          return (
+            <DraggableTile key={icon.id} item={item} className="flex aspect-square items-center justify-center">
+              <IconPreview node={icon.node} />
+            </DraggableTile>
+          )
+        })}
+      </div>
+      {found.length > limit && (
+        <button type="button" onClick={() => setLimit((l) => l + 120)} className="mt-2 w-full rounded bg-ui-raised py-1.5 text-[11px] text-ui-muted hover:text-ui-text">
+          Afficher plus ({found.length - limit} autres)
+        </button>
+      )}
+      {found.length === 0 && <p className="text-[11px] text-ui-faint">Aucune icône pour « {query} ».</p>}
+    </section>
   )
 }
 

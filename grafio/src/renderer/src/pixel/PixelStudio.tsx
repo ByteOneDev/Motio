@@ -2,7 +2,8 @@ import { ArrowDown, ArrowLeftRight, ArrowUp, Circle, Eraser, Eye, EyeOff, FlipHo
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { canvasBytes, pickImage, saveExport } from '../files'
 import { ellipsePoints, fillMask, getPixel, hexToRgba, linePoints, mirrorPoints, paintMask, pixelsToSvg, rectPoints, rgbaToHex, setPixel, type RGBA } from '../raster'
-import { addLayer, currentLayer, flatten, importImageToLayer, layerPixels, mergeDown, moveLayer, PALETTES, removeLayer, resizeCanvas, updateLayer, usePixel, type PixelTool } from './pixelStore'
+import { SPRITES, spriteRgba } from './sprites'
+import { addLayer, blankLayer, currentLayer, flatten, importImageToLayer, layerPixels, mergeDown, moveLayer, PALETTES, removeLayer, resizeCanvas, updateLayer, usePixel, type PixelTool } from './pixelStore'
 
 const TOOLS: { id: PixelTool; label: string; key: string; icon: ReactNode }[] = [
   { id: 'pencil', label: 'Crayon', key: 'B', icon: <Pencil size={17} /> },
@@ -41,6 +42,7 @@ export function PixelStudio() {
       <aside className="flex min-h-0 flex-col overflow-y-auto border-l border-ui-line bg-ui-panel">
         <ColorsPanel />
         <LayersPanel />
+        <SpritesPanel />
         <ImagePanel />
       </aside>
     </div>
@@ -486,6 +488,48 @@ function LayersPanel() {
       >
         Effacer le calque
       </button>
+    </Panel>
+  )
+}
+
+const spriteUrls = new Map<string, string>()
+export function spriteUrl(id: string): string {
+  let url = spriteUrls.get(id)
+  if (!url) {
+    const c = document.createElement('canvas')
+    c.width = c.height = 16
+    c.getContext('2d')!.putImageData(new ImageData(spriteRgba(SPRITES.find((s) => s.id === id)!) as Uint8ClampedArray<ArrayBuffer>, 16, 16), 0, 0)
+    spriteUrls.set(id, (url = c.toDataURL()))
+  }
+  return url
+}
+
+/** Sprites de départ : ajoutés comme nouveau calque, au centre de la toile. */
+function SpritesPanel() {
+  const add = (id: string) => {
+    const s = usePixel.getState()
+    const sprite = spriteRgba(SPRITES.find((x) => x.id === id)!)
+    s.checkpoint()
+    const layer = blankLayer(s.width, s.height, SPRITES.find((x) => x.id === id)!.label)
+    const ox = Math.floor((s.width - 16) / 2)
+    const oy = Math.floor((s.height - 16) / 2)
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const tx = x + ox
+      const ty = y + oy
+      if (tx < 0 || ty < 0 || tx >= s.width || ty >= s.height) continue
+      layer.data.set(sprite.subarray((y * 16 + x) * 4, (y * 16 + x) * 4 + 4), (ty * s.width + tx) * 4)
+    }
+    usePixel.setState({ layers: [...s.layers, layer], current: layer.id, version: s.version + 1 })
+  }
+  return (
+    <Panel title="Sprites">
+      <div className="grid grid-cols-4 gap-1">
+        {SPRITES.map((sp) => (
+          <button key={sp.id} type="button" title={`${sp.label} (nouveau calque)`} onClick={() => add(sp.id)} className="flex aspect-square items-center justify-center rounded bg-[repeating-conic-gradient(#2a2e38_0_25%,#1f222b_0_50%)] bg-[length:8px_8px] p-1 hover:ring-1 hover:ring-accent">
+            <img src={spriteUrl(sp.id)} alt={sp.label} className="h-full w-full [image-rendering:pixelated]" />
+          </button>
+        ))}
+      </div>
     </Panel>
   )
 }

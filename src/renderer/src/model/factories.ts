@@ -431,6 +431,20 @@ export const BACKGROUND_PRESETS: BackgroundPreset[] = [
     label: 'Néon',
     props: { ...solid('#2a0f3d'), fill: 'radial', color2: '#07060b', pattern: 'grid', patternColor: '#ff4d8d26', patternSize: 72 },
   },
+  { id: 'midnight', label: 'Minuit', props: { ...solid('#0f172a'), fill: 'linear', color2: '#4c1d95', angle: 120 } },
+  { id: 'candy', label: 'Bonbon', props: { ...solid('#ff9a9e'), fill: 'linear', color2: '#fad0c4', angle: 45 } },
+  { id: 'mint', label: 'Menthe', props: { ...solid('#d4fc79'), fill: 'linear', color2: '#96e6a1', angle: 135 } },
+  { id: 'sky', label: 'Ciel', props: { ...solid('#a1c4fd'), fill: 'linear', color2: '#c2e9fb', angle: 90 } },
+  { id: 'peach', label: 'Pêche', props: { ...solid('#ffecd2'), fill: 'linear', color2: '#fcb69f', angle: 90 } },
+  { id: 'lava', label: 'Lave', props: { ...solid('#f83600'), fill: 'linear', color2: '#7f1d1d', angle: 160 } },
+  { id: 'royal', label: 'Royal', props: { ...solid('#141e30'), fill: 'linear', color2: '#243b55', angle: 90 } },
+  { id: 'galaxy', label: 'Galaxie', props: { ...solid('#5b21b6'), fill: 'radial', color2: '#020617', pattern: 'dots', patternColor: '#ffffff22', patternSize: 90 } },
+  { id: 'emerald', label: 'Émeraude', props: { ...solid('#047857'), fill: 'radial', color2: '#022c22' } },
+  { id: 'cream', label: 'Crème', props: solid('#fdf6e3') },
+  { id: 'charcoal', label: 'Ardoise', props: { ...solid('#1f2933'), pattern: 'lines', patternColor: '#ffffff0a', patternSize: 20 } },
+  { id: 'notebook', label: 'Cahier', props: { ...solid('#fbfbf8'), pattern: 'lines', patternColor: '#3b82f633', patternSize: 44 } },
+  { id: 'graph', label: 'Papier millimétré', props: { ...solid('#f8fafc'), pattern: 'grid', patternColor: '#0ea5e933', patternSize: 36 } },
+  { id: 'terminal', label: 'Terminal', props: { ...solid('#0a0f0a'), fill: 'radial', color2: '#000000', pattern: 'lines', patternColor: '#22c55e14', patternSize: 8 } },
 ]
 
 export function createBackground(project: Project, presetId: string): BackgroundLayer {

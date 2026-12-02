@@ -22,6 +22,11 @@ export const PALETTES: { id: string; label: string; colors: string[] }[] = [
   { id: 'mono', label: 'Noir & blanc', colors: ['#000000', '#555555', '#aaaaaa', '#ffffff'] },
   { id: 'motio', label: 'Motio', colors: ['#7c5cff', '#ff4d8d', '#ffd60a', '#2ec4b6', '#ffffff', '#101218', '#38bdf8', '#f97316'] },
   { id: 'pastel', label: 'Pastel', colors: ['#fbf8cc', '#fde4cf', '#ffcfd2', '#f1c0e8', '#cfbaf0', '#a3c4f3', '#90dbf4', '#8eecf5', '#98f5e1', '#b9fbc0'] },
+  { id: 'earth', label: 'Terre', colors: ['#2b1d14', '#4e342e', '#795548', '#a1887f', '#d7ccc8', '#33691e', '#689f38', '#aed581', '#f9a825', '#fff8e1'] },
+  { id: 'ocean', label: 'Océan', colors: ['#03045e', '#023e8a', '#0077b6', '#0096c7', '#00b4d8', '#48cae4', '#90e0ef', '#caf0f8', '#ffffff', '#f4a261'] },
+  { id: 'neon', label: 'Néon', colors: ['#0d0221', '#261447', '#ff00a0', '#ff6ad5', '#c774e8', '#ad8cff', '#8795e8', '#94d0ff', '#00f5d4', '#fee440'] },
+  { id: 'sepia', label: 'Sépia', colors: ['#1b0e04', '#3d2414', '#6b4226', '#8c5a3c', '#b08968', '#ddb892', '#ede0d4', '#fffaf0'] },
+  { id: 'skin', label: 'Personnages', colors: ['#2b1b17', '#5d3a2b', '#8d5524', '#c68642', '#e0ac69', '#f1c27d', '#ffdbac', '#1a1c2c', '#ff004d', '#29adff', '#00e436', '#ffec27'] },
 ]
 
 interface Snapshot {

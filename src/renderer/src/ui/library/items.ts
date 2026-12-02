@@ -86,6 +86,8 @@ export function addSound(soundId: string): void {
 export const LIBRARY_MIME = 'application/x-motio-item'
 /** Type MIME utilisé pour glisser un média importé vers le canevas. */
 export const ASSET_MIME = 'application/x-motio-asset'
+/** Élément graphique (flèche, bulle, badge…) glissé depuis la bibliothèque. */
+export const STICKER_MIME = 'application/x-motio-sticker'
 
 /** Insère un modèle de scène à la tête de lecture et sélectionne ses calques. */
 export function insertTemplate(template: Template): void {

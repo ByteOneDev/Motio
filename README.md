@@ -11,6 +11,24 @@ Trois applications de bureau (macOS) qui partagent le même moteur :
 Cutio et Grafio réutilisent les sources de Motio (rendu, textes, formes, son, export, vectorisation) :
 une amélioration du moteur profite aux trois.
 
+## Contenus inclus
+
+Tout est créé pour la suite (ou sous licence libre) et utilisable sans restriction, y compris
+commercialement :
+
+- **51 éléments graphiques** originaux (`src/renderer/src/assets/stickers.ts`) : flèches
+  dessinées, bulles, badges et rubans, soulignements et annotations, décorations, cadres, visages.
+  Chaque partie d'un dessin est un calque vectoriel à part, animable séparément.
+- **359 icônes** en 15 catégories, avec recherche sans accents (icônes lucide, licence ISC ;
+  liste et noms français dans `scripts/gen-icons.py`).
+- **28 modèles animés** dans Motio (réseaux sociaux, chiffre clé, étapes, avant / après, promo,
+  quiz, écran de fin, logo animé…), **18 modèles de titres** dans Cutio.
+- **28 fonds** (dégradés et motifs).
+- **9 musiques et 32 bruitages** générés par le synthétiseur intégré : aucun fichier, aucune
+  licence.
+- Grafio : **6 modèles de logos**, **7 modèles de mise en page** (carte de visite, flyer,
+  affiche, post, miniature, story, invitation), **8 sprites** et **10 palettes** de pixel art.
+
 ## Démarrer
 
 ```bash

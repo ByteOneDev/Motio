@@ -18,6 +18,9 @@ Un seul logiciel, quatre studios (comme les « personas » d'Affinity) :
   story, miniature, diapositive), plusieurs pages, textes, images, formes. Export PDF multipage
   (300 ppp), PNG, JPEG, SVG.
 
+Pour démarrer : 6 modèles de logos, 7 modèles de mise en page, 8 sprites de pixel art, 10 palettes,
+et la bibliothèque partagée avec Motio (éléments graphiques, 359 icônes, fonds, styles de texte).
+
 Fichiers : `.grafio` (un document par studio).
 
 ## Sous le capot

@@ -49,8 +49,8 @@ export function artworkFromTrace(result: VectorizeResult, seam = 0.6): VectorArt
  * Boîte par défaut : dessin centré, à 60 % du cadre. Un vecteur s'agrandit sans perte : une petite
  * icône SVG de 24 px arrive à une taille utile.
  */
-export function defaultBox(project: Pick<Project, 'width' | 'height'>, art: Pick<VectorArtwork, 'width' | 'height'>): Box {
-  const s = Math.min((project.width * 0.6) / art.width, (project.height * 0.6) / art.height)
+export function defaultBox(project: Pick<Project, 'width' | 'height'>, art: Pick<VectorArtwork, 'width' | 'height'>, fraction = 0.6): Box {
+  const s = Math.min((project.width * fraction) / art.width, (project.height * fraction) / art.height)
   const width = art.width * s
   const height = art.height * s
   return { x: (project.width - width) / 2, y: (project.height - height) / 2, width, height }

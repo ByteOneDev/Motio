@@ -1,12 +1,17 @@
 import { FilePlus2, FolderOpen, Grid3x3, Image as ImageIcon, LayoutTemplate, PenTool, Save, X } from 'lucide-react'
-import { useEffect, useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { create } from 'zustand'
 import { useBrand } from '@/ui/brand'
 import { useProjectFonts } from '@/ui/fonts'
 import { notify, Toasts } from '@/ui/toast'
 import { VectorizeDialog } from '@/ui/vector/VectorizeDialog'
 import { DesignStudio } from './design/DesignStudio'
-import { deactivateDesign, FORMATS, loadDesign, newDesign, serializeDesign, useDesign } from './design/designStore'
+import { deactivateDesign, FORMATS, loadDesign, newDesign, newDesignFromPage, serializeDesign, useDesign } from './design/designStore'
+import { DESIGN_TEMPLATES, templatePage } from './design/templates'
+import { blankLayer } from './pixel/pixelStore'
+import { spriteUrl } from './pixel/PixelStudio'
+import { SPRITES, spriteRgba } from './pixel/sprites'
+import { Thumb } from '@/ui/Thumb'
 import { pickImage } from './files'
 import { newPhoto, openPhoto, usePhoto } from './photo/photoStore'
 import { PhotoStudio } from './photo/PhotoStudio'
@@ -235,8 +240,10 @@ function NewDialog({ onClose }: { onClose: () => void }) {
           ))}
         </div>
         <div className="max-h-[60vh] overflow-y-auto p-4">
+          {(studio === 'vector' || studio === 'layout') && <TemplateGrid mode={studio} onPick={(t) => go(() => newDesignFromPage(studio, templatePage(t), t.label))()} />}
           {(studio === 'vector' || studio === 'layout') && (
             <div className="grid grid-cols-3 gap-2">
+              <h3 className="col-span-3 text-[11px] font-semibold uppercase tracking-wide text-ui-faint">Page vierge</h3>
               {FORMATS[studio].map((f) => (
                 <button key={f.id} type="button" onClick={go(() => newDesign(studio, f))} className="flex flex-col items-start rounded-lg bg-ui-raised px-3 py-2.5 text-left hover:ring-1 hover:ring-accent">
                   <span className="text-[12px] text-ui-text">{f.label}</span>
@@ -247,6 +254,21 @@ function NewDialog({ onClose }: { onClose: () => void }) {
           )}
           {studio === 'pixel' && (
             <div className="flex flex-col gap-3">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-ui-faint">Partir d’un sprite (16 × 16)</h3>
+              <div className="grid grid-cols-8 gap-2">
+                {SPRITES.map((sp) => (
+                  <button
+                    key={sp.id}
+                    type="button"
+                    title={sp.label}
+                    onClick={go(() => usePixel.getState().reset(16, 16, sp.label, [{ ...blankLayer(16, 16, sp.label), data: spriteRgba(sp) }]))}
+                    className="flex aspect-square items-center justify-center rounded-lg bg-[repeating-conic-gradient(#2a2e38_0_25%,#1f222b_0_50%)] bg-[length:8px_8px] p-1.5 hover:ring-1 hover:ring-accent"
+                  >
+                    <img src={spriteUrl(sp.id)} alt={sp.label} className="h-full w-full [image-rendering:pixelated]" />
+                  </button>
+                ))}
+              </div>
+              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-ui-faint">Toile vide</h3>
               <div className="grid grid-cols-4 gap-2">
                 {PIXEL_SIZES.map((n) => (
                   <button key={n} type="button" onClick={go(() => usePixel.getState().reset(n, n))} className="rounded-lg bg-ui-raised py-3 text-[13px] text-ui-text hover:ring-1 hover:ring-accent">
@@ -290,6 +312,28 @@ function NewDialog({ onClose }: { onClose: () => void }) {
             </div>
           )}
         </div>
+      </div>
+    </div>
+  )
+}
+
+/** Modèles (logos ou mises en page) avec leur aperçu. */
+function TemplateGrid({ mode, onPick }: { mode: 'vector' | 'layout'; onPick: (t: (typeof DESIGN_TEMPLATES)[number]) => void }) {
+  const list = useMemo(() => DESIGN_TEMPLATES.filter((t) => t.mode === mode).map((t) => ({ t, page: templatePage(t) })), [mode])
+  return (
+    <div className="mb-4 flex flex-col gap-2">
+      <h3 className="text-[11px] font-semibold uppercase tracking-wide text-ui-faint">Modèles</h3>
+      <div className="grid grid-cols-4 gap-2">
+        {list.map(({ t, page }) => (
+          <button key={t.id} type="button" onClick={() => onPick(t)} className="flex flex-col gap-1 rounded-lg bg-ui-raised p-1.5 text-left hover:ring-1 hover:ring-accent">
+            <span className="flex aspect-square items-center justify-center overflow-hidden rounded bg-[#e9eaee]">
+              <span className="block max-h-full max-w-full" style={{ aspectRatio: `${page.width} / ${page.height}`, height: page.height >= page.width ? '100%' : undefined, width: page.width > page.height ? '100%' : undefined }}>
+                <Thumb natural project={page} time={0} />
+              </span>
+            </span>
+            <span className="truncate px-0.5 text-[11px] text-ui-text">{t.label}</span>
+          </button>
+        ))}
       </div>
     </div>
   )
