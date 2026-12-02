@@ -29,6 +29,17 @@ export function newId(): string {
   return crypto.randomUUID()
 }
 
+/** Encre par défaut sur fond clair. */
+export const INK = '#101218'
+
+/** Couleur claire (luminance perçue au-dessus de 60 %) ; une couleur transparente compte comme claire. */
+export function isLight(hex: string): boolean {
+  let h = hex.replace('#', '')
+  if (h.length === 3) h = [...h].map((c) => c + c).join('')
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6
+}
+
 /** « Rectangle », puis « Rectangle 2 », « Rectangle 3 »… */
 export function uniqueName(base: string, layers: Layer[]): string {
   const names = new Set(layers.map((l) => l.name))
@@ -228,6 +239,9 @@ export function createText(project: Project, styleId: string, at?: Point, text?:
     props.shadow.blur *= u
     props.shadow.offsetY *= u
   }
+  // Les styles sont pensés pour un fond sombre : sur un fond clair, un texte clair sans pastille
+  // deviendrait invisible.
+  if (isLight(project.background) && isLight(props.color) && !props.highlight) props.color = INK
   return { ...base(project, style.label, at, Math.round(800 * u), props.fontSize), type: 'text', props }
 }
 
@@ -306,7 +320,7 @@ export function createMedia(project: Project, asset: Asset, at?: Point): MediaLa
 
 export function createIcon(project: Project, icon: string, label: string, at?: Point): IconLayer {
   const size = Math.round(180 * unit(project))
-  return { ...base(project, label, at, size, size), type: 'icon', props: { icon, color: '#ffffff', strokeWidth: 2 } }
+  return { ...base(project, label, at, size, size), type: 'icon', props: { icon, color: isLight(project.background) ? INK : '#ffffff', strokeWidth: 2 } }
 }
 
 // --- Audio -------------------------------------------------------------------
@@ -417,6 +431,20 @@ export const BACKGROUND_PRESETS: BackgroundPreset[] = [
     label: 'Néon',
     props: { ...solid('#2a0f3d'), fill: 'radial', color2: '#07060b', pattern: 'grid', patternColor: '#ff4d8d26', patternSize: 72 },
   },
+  { id: 'midnight', label: 'Minuit', props: { ...solid('#0f172a'), fill: 'linear', color2: '#4c1d95', angle: 120 } },
+  { id: 'candy', label: 'Bonbon', props: { ...solid('#ff9a9e'), fill: 'linear', color2: '#fad0c4', angle: 45 } },
+  { id: 'mint', label: 'Menthe', props: { ...solid('#d4fc79'), fill: 'linear', color2: '#96e6a1', angle: 135 } },
+  { id: 'sky', label: 'Ciel', props: { ...solid('#a1c4fd'), fill: 'linear', color2: '#c2e9fb', angle: 90 } },
+  { id: 'peach', label: 'Pêche', props: { ...solid('#ffecd2'), fill: 'linear', color2: '#fcb69f', angle: 90 } },
+  { id: 'lava', label: 'Lave', props: { ...solid('#f83600'), fill: 'linear', color2: '#7f1d1d', angle: 160 } },
+  { id: 'royal', label: 'Royal', props: { ...solid('#141e30'), fill: 'linear', color2: '#243b55', angle: 90 } },
+  { id: 'galaxy', label: 'Galaxie', props: { ...solid('#5b21b6'), fill: 'radial', color2: '#020617', pattern: 'dots', patternColor: '#ffffff22', patternSize: 90 } },
+  { id: 'emerald', label: 'Émeraude', props: { ...solid('#047857'), fill: 'radial', color2: '#022c22' } },
+  { id: 'cream', label: 'Crème', props: solid('#fdf6e3') },
+  { id: 'charcoal', label: 'Ardoise', props: { ...solid('#1f2933'), pattern: 'lines', patternColor: '#ffffff0a', patternSize: 20 } },
+  { id: 'notebook', label: 'Cahier', props: { ...solid('#fbfbf8'), pattern: 'lines', patternColor: '#3b82f633', patternSize: 44 } },
+  { id: 'graph', label: 'Papier millimétré', props: { ...solid('#f8fafc'), pattern: 'grid', patternColor: '#0ea5e933', patternSize: 36 } },
+  { id: 'terminal', label: 'Terminal', props: { ...solid('#0a0f0a'), fill: 'radial', color2: '#000000', pattern: 'lines', patternColor: '#22c55e14', patternSize: 8 } },
 ]
 
 export function createBackground(project: Project, presetId: string): BackgroundLayer {
@@ -454,16 +482,28 @@ export function createEmphasis(preset: EmphasisPreset, layer: Layer): Emphasis {
   }
 }
 
-/** Projet vide (Fichier › Nouveau) : un cadre 1080p et un fond sombre. */
-export function createEmptyProject(): Project {
+/** Réglages d'un nouveau projet (fenêtre « Nouveau projet »). */
+export interface ProjectSettings {
+  name: string
+  width: number
+  height: number
+  fps: number
+  duration: number
+}
+
+export const DEFAULT_PROJECT_SETTINGS: ProjectSettings = { name: 'Sans titre', width: 1920, height: 1080, fps: 30, duration: 10 }
+
+/** Projet vide : un cadre au format choisi et un fond sombre. */
+export function createEmptyProject(settings: Partial<ProjectSettings> = {}): Project {
+  const s = { ...DEFAULT_PROJECT_SETTINGS, ...settings }
   const project: Project = {
     version: 1,
     id: newId(),
-    name: 'Sans titre',
-    width: 1920,
-    height: 1080,
-    fps: 30,
-    duration: 10,
+    name: s.name,
+    width: s.width,
+    height: s.height,
+    fps: s.fps,
+    duration: s.duration,
     background: '#101218',
     palette: [...DEFAULT_PALETTE],
     assets: [],
@@ -472,35 +512,29 @@ export function createEmptyProject(): Project {
   return project
 }
 
-/** Projet de départ : une petite scène d'exemple, pour ne pas commencer devant une page blanche. */
-export function createProject(): Project {
-  const project: Project = {
-    version: 1,
-    id: newId(),
-    name: 'Sans titre',
-    width: 1920,
-    height: 1080,
-    fps: 30,
-    duration: 10,
-    background: '#101218',
-    palette: [...DEFAULT_PALETTE],
-    assets: [],
-    layers: [],
-  }
+/**
+ * Projet de départ : une petite scène d'exemple, pour ne pas commencer devant une page blanche.
+ * Elle est placée par rapport au cadre, donc elle s'adapte à tous les formats.
+ */
+export function createProject(settings: Partial<ProjectSettings> = {}): Project {
+  const project = createEmptyProject(settings)
+  const u = unit(project)
+  const cx = project.width / 2
+  const cy = project.height / 2
   project.layers.push(createBackground(project, 'aurora'))
-  const title = createText(project, 'title', { x: 960, y: 500 })
+  const title = createText(project, 'title', { x: cx, y: cy - 40 * u })
   title.props.text = 'Motio'
   title.animIn = createInOut('pop', title, project, true)
   project.layers.push(title)
-  const bar = createShape(project, 'rect', { x: 960, y: 610 })
+  const bar = createShape(project, 'rect', { x: cx, y: cy + 70 * u })
   bar.name = 'Soulignement'
-  bar.transform.width = 220
-  bar.transform.height = 14
-  bar.props.radius = 7
+  bar.transform.width = 220 * u
+  bar.transform.height = 14 * u
+  bar.props.radius = 7 * u
   bar.start = 0.4
   bar.animIn = createInOut('wipe', bar, project, true)
   project.layers.push(bar)
-  const subtitle = createText(project, 'subtitle', { x: 960, y: 680 })
+  const subtitle = createText(project, 'subtitle', { x: cx, y: cy + 140 * u })
   subtitle.props.text = 'Motion design, simplement.'
   subtitle.start = 0.7
   subtitle.animIn = createInOut('slide', subtitle, project, true)

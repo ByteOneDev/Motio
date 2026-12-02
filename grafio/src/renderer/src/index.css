@@ -1,0 +1,6 @@
+/* Thème et réglages de base partagés avec Motio. */
+@import '../../../../src/renderer/src/index.css';
+
+/* Les composants de Motio réutilisés ici (toasts, miniatures…) déclarent aussi des classes. */
+@source '../../../../src/renderer/src';
+@source '.';

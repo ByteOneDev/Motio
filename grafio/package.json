@@ -1,0 +1,9 @@
+{
+  "name": "grafio",
+  "productName": "Grafio",
+  "version": "0.1.0",
+  "description": "Images : logos vectoriels, retouche photo, pixel art, mise en page",
+  "private": true,
+  "main": "./out/main/index.js",
+  "author": "Motio"
+}

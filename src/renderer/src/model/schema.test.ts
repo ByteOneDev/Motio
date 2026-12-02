@@ -91,3 +91,16 @@ describe('modèle', () => {
     expect(uniqueName('Rectangle 2', project.layers)).toBe('Rectangle 3')
   })
 })
+
+describe('couleurs par défaut selon le fond', () => {
+  it('écrit en sombre sur un fond clair, en clair sur un fond sombre', async () => {
+    const { createText, createIcon, createEmptyProject, INK } = await import('./factories')
+    const dark = createEmptyProject()
+    const light = { ...createEmptyProject(), background: '#ffffff' }
+    expect(createText(dark, 'title').props.color).toBe('#ffffff')
+    expect(createText(light, 'title').props.color).toBe(INK)
+    // Une étiquette garde son texte clair sur sa pastille colorée.
+    expect(createText(light, 'label').props.color).not.toBe(INK)
+    expect(createIcon(light, 'star', 'Étoile').props.color).toBe(INK)
+  })
+})

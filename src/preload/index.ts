@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
-import type { MenuCommand, MotioApi, OpenedFile } from '../shared/api'
+import type { MenuCommand, MotioApi, OpenedFile, UpdateState } from '../shared/api'
 
 const api: MotioApi = {
   platform: process.platform,
@@ -17,6 +17,31 @@ const api: MotioApi = {
     return () => ipcRenderer.removeListener('project:opened', handler)
   },
   writeAutosave: (save) => ipcRenderer.invoke('autosave:write', save),
+
+  listProjects: () => ipcRenderer.invoke('library:list'),
+  openProjectAt: (path) => ipcRenderer.invoke('library:open', path),
+  createProjectFile: (data, name) => ipcRenderer.invoke('library:create', data, name),
+  touchProject: (entry) => ipcRenderer.invoke('library:touch', entry),
+  removeFromLibrary: (path) => ipcRenderer.invoke('library:remove', path),
+  trashProject: (path) => ipcRenderer.invoke('library:trash', path),
+  duplicateProject: (path) => ipcRenderer.invoke('library:duplicate', path),
+
+  listUserAssets: () => ipcRenderer.invoke('assets:list'),
+  readUserAsset: (id) => ipcRenderer.invoke('assets:read', id),
+  addUserAsset: (asset) => ipcRenderer.invoke('assets:add', asset),
+  removeUserAsset: (id) => ipcRenderer.invoke('assets:remove', id),
+  renameUserAsset: (id, name) => ipcRenderer.invoke('assets:rename', id, name),
+
+  getUpdateState: () => ipcRenderer.invoke('update:state'),
+  checkForUpdates: () => ipcRenderer.invoke('update:check'),
+  downloadUpdate: () => ipcRenderer.invoke('update:download'),
+  installUpdate: () => ipcRenderer.invoke('update:install'),
+  setAutoUpdate: (auto) => ipcRenderer.invoke('update:auto', auto),
+  onUpdateState: (listener) => {
+    const handler = (_: unknown, state: UpdateState) => listener(state)
+    ipcRenderer.on('update:state', handler)
+    return () => ipcRenderer.removeListener('update:state', handler)
+  },
 
   chooseExportPath: (suggestedName, kind) => ipcRenderer.invoke('export:choose', suggestedName, kind),
   writeExport: (path, data, fileInFolder) => ipcRenderer.invoke('export:write', path, data, fileInFolder),

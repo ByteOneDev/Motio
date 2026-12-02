@@ -1,5 +1,5 @@
 import { findIcon } from '@/model/icons'
-import type { Asset, BackgroundLayer, BlurLayer, IconLayer, Layer, MediaLayer, Project, ShapeLayer, SubtitlesLayer, TextLayer } from '@/model/schema'
+import type { Asset, BackgroundLayer, BlurLayer, IconLayer, Layer, MediaLayer, Project, ShapeLayer, SubtitlesLayer, TextLayer, VectorLayer } from '@/model/schema'
 import { activeCue, cueProgress, spokenWords } from './subtitles'
 import { zoomAt, zoomRect } from './zoom'
 import { presetModifiers, resolveLayer, type Modifiers } from './animate'
@@ -86,6 +86,9 @@ function drawLayer(ctx: Ctx, layer: Layer, m: Modifiers, dc: DrawContext): void 
     case 'blur':
       drawRegionEffect(ctx, layer)
       break
+    case 'vector':
+      drawVector(ctx, layer, m.reveal)
+      break
     case 'audio':
       break
   }
@@ -102,7 +105,9 @@ function clipWipe(ctx: Ctx, layer: Layer, wipe: NonNullable<Modifiers['wipe']>, 
         ? layer.props.fontSize * 0.2 + (layer.props.outline?.width ?? 0)
         : layer.type === 'media'
           ? layer.props.strokeWidth
-          : 0
+          : layer.type === 'vector'
+            ? Math.max(...layer.props.paths.map((p) => (p.stroke ? p.strokeWidth : 0))) * (layer.transform.width / layer.props.viewBox.width)
+            : 0
   const w = size.w + pad * 2
   const h = size.h + pad * 2
   const left = -w / 2
@@ -273,7 +278,7 @@ function bubblePath(ctx: Ctx, w: number, h: number, radius: number): void {
   ctx.closePath()
 }
 
-function polygon(kind: 'triangle' | 'star' | 'hexagon', w: number, h: number): { x: number; y: number }[] {
+export function polygon(kind: 'triangle' | 'star' | 'hexagon', w: number, h: number): { x: number; y: number }[] {
   if (kind === 'hexagon') {
     return Array.from({ length: 6 }, (_, i) => {
       const a = (i * Math.PI) / 3
@@ -314,26 +319,13 @@ function drawMedia(ctx: Ctx, layer: MediaLayer, dc: DrawContext, px: number): vo
     ctx.roundRect(-w / 2, -h / 2, w, h, Math.min(p.radius, w / 2, h / 2))
   }
 
-  if (p.shadow) {
-    ctx.save()
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)'
-    ctx.shadowBlur = 48 * px
-    ctx.shadowOffsetY = 18 * px
-    ctx.fillStyle = '#000000'
-    path()
-    ctx.fill()
-    ctx.restore()
-  }
-
-  ctx.save()
-  path()
-  ctx.clip()
+  // Zone de la source à afficher (recadrée en « Remplir »), puis resserrée par le zoom caméra.
+  let src = { sx: 0, sy: 0, sw: 1, sh: 1 }
+  let dest = { x: -w / 2, y: -h / 2, w, h }
   if (source && asset) {
     const iw = asset.width
     const ih = asset.height
-    // Zone de la source à afficher (recadrée en « Remplir »), puis resserrée par le zoom caméra.
-    let src = { sx: 0, sy: 0, sw: iw, sh: ih }
-    let dest = { x: -w / 2, y: -h / 2, w, h }
+    src = { sx: 0, sy: 0, sw: iw, sh: ih }
     if (p.fit === 'cover') {
       const s = Math.max(w / iw, h / ih)
       src = { sx: (iw - w / s) / 2, sy: (ih - h / s) / 2, sw: w / s, sh: h / s }
@@ -342,6 +334,29 @@ function drawMedia(ctx: Ctx, layer: MediaLayer, dc: DrawContext, px: number): vo
       dest = { x: (-iw * s) / 2, y: (-ih * s) / 2, w: iw * s, h: ih * s }
     }
     src = zoomRect(src, zoomAt(layer, dc.time), asset)
+  }
+
+  if (p.shadow) {
+    ctx.save()
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)'
+    ctx.shadowBlur = 48 * px
+    ctx.shadowOffsetY = 18 * px
+    if (source && asset?.kind === 'image') {
+      // Une image peut être transparente (logo, élément graphique) : l'ombre suit sa forme,
+      // au lieu d'un rectangle noir qui masquerait ce qu'il y a dessous.
+      ctx.drawImage(source, src.sx, src.sy, src.sw, src.sh, dest.x, dest.y, dest.w, dest.h)
+    } else {
+      ctx.fillStyle = '#000000'
+      path()
+      ctx.fill()
+    }
+    ctx.restore()
+  }
+
+  ctx.save()
+  path()
+  ctx.clip()
+  if (source && asset) {
     ctx.drawImage(source, src.sx, src.sy, src.sw, src.sh, dest.x, dest.y, dest.w, dest.h)
   } else {
     // Média absent ou en cours de chargement.
@@ -423,6 +438,70 @@ function drawBackground(ctx: Ctx, layer: BackgroundLayer): void {
 }
 
 /** Icône au trait (grille 24 × 24 étirée à la boîte du calque). */
+/** Les Path2D sont coûteux à construire : on les garde d'une image à l'autre. */
+const pathCache = new Map<string, Path2D>()
+function path2d(d: string): Path2D {
+  let p = pathCache.get(d)
+  if (!p) {
+    if (pathCache.size > 4000) pathCache.clear()
+    p = new Path2D(d)
+    pathCache.set(d, p)
+  }
+  return p
+}
+
+/**
+ * Élément vectoriel. Animation « dessin » : le contour se trace d'abord, puis la forme se
+ * remplit sur la fin.
+ */
+function drawVector(ctx: Ctx, layer: VectorLayer, reveal: number): void {
+  const { width: w, height: h } = layer.transform
+  const vb = layer.props.viewBox
+  const tint = layer.props.tint
+  ctx.save()
+  ctx.translate(-w / 2, -h / 2)
+  ctx.scale(w / vb.width, h / vb.height)
+  ctx.translate(-vb.x, -vb.y)
+  ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
+  // Épaisseur du contour pendant le tracé, choisie dans la composition (≈ 3 px en 1080p, plus pour
+  // un grand élément) puis ramenée dans le repère du dessin : visible quelle que soit sa taille.
+  const drawWidth = (Math.max(3, Math.min(w, h) * 0.02) * vb.width) / w
+  for (const p of layer.props.paths) {
+    const path = path2d(p.d)
+    const fill = p.fill && (tint ?? p.fill)
+    const stroke = p.stroke && (tint ?? p.stroke)
+    if (reveal < 1) {
+      const len = Math.max(1, p.length)
+      ctx.save()
+      ctx.setLineDash([len * reveal, len])
+      ctx.strokeStyle = stroke || fill || '#ffffff'
+      ctx.lineWidth = Math.max(p.stroke ? p.strokeWidth : 0, drawWidth)
+      ctx.stroke(path)
+      ctx.restore()
+      const fillAlpha = Math.max(0, (reveal - 0.6) / 0.4)
+      if (fill && fillAlpha > 0) {
+        ctx.save()
+        ctx.globalAlpha *= fillAlpha
+        ctx.fillStyle = fill
+        ctx.fill(path, p.fillRule)
+        ctx.restore()
+      }
+      continue
+    }
+    if (fill) {
+      ctx.fillStyle = fill
+      ctx.fill(path, p.fillRule)
+    }
+    if (stroke && p.strokeWidth > 0) {
+      ctx.strokeStyle = stroke
+      ctx.lineWidth = p.strokeWidth
+      ctx.stroke(path)
+    }
+  }
+  ctx.restore()
+}
+
 function drawIcon(ctx: Ctx, layer: IconLayer, reveal: number): void {
   const icon = findIcon(layer.props.icon)
   if (!icon) return

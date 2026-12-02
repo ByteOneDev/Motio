@@ -1,0 +1,28 @@
+# Empaquetage : npm run cutio:dist (depuis la racine du dépôt).
+appId: app.motio.cutio
+productName: Cutio
+copyright: Motio
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**/*
+  - package.json
+electronDist: ../node_modules/electron/dist
+electronVersion: 44.7.0
+mac:
+  target:
+    - target: dmg
+      arch: [arm64]
+  icon: build/icon.icns
+  category: public.app-category.video
+  identity: null
+  hardenedRuntime: false
+  extendInfo:
+    NSMicrophoneUsageDescription: Cutio utilise le micro pour enregistrer vos voix off.
+  fileAssociations:
+    - ext: cutio
+      name: Montage Cutio
+      role: Editor
+dmg:
+  title: Cutio

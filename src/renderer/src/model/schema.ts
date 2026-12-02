@@ -201,6 +201,29 @@ export const BackgroundPropsSchema = z.object({
   patternSize: z.number().positive(),
 })
 
+/** Un tracé d'un calque vectoriel (syntaxe SVG, repère `viewBox` du calque). */
+export const VectorPathSchema = z.object({
+  d: z.string().min(1),
+  fill: ColorSchema.nullable(),
+  stroke: ColorSchema.nullable(),
+  strokeWidth: z.number().min(0),
+  fillRule: z.enum(['nonzero', 'evenodd']).default('nonzero'),
+  /** Longueur approximative du tracé, dans le repère `viewBox` (animation « dessin »). */
+  length: z.number().min(0).default(0),
+})
+
+/**
+ * Élément vectoriel : une forme issue d'un SVG importé ou d'une image vectorisée. Chaque élément
+ * est un calque à part, qu'on anime indépendamment des autres.
+ */
+export const VectorPropsSchema = z.object({
+  /** Rectangle du dessin d'origine montré dans la boîte du calque. */
+  viewBox: z.object({ x: z.number(), y: z.number(), width: z.number().positive(), height: z.number().positive() }),
+  paths: z.array(VectorPathSchema).min(1),
+  /** Couleur unique qui remplace celles des tracés (`null` : couleurs d'origine). Animable. */
+  tint: ColorSchema.nullable().default(null),
+})
+
 export const TextLayerSchema = z.object({ ...layerBase, type: z.literal('text'), props: TextPropsSchema })
 export const ShapeLayerSchema = z.object({ ...layerBase, type: z.literal('shape'), props: ShapePropsSchema })
 export const MediaLayerSchema = z.object({ ...layerBase, type: z.literal('media'), props: MediaPropsSchema })
@@ -208,6 +231,7 @@ export const AudioLayerSchema = z.object({ ...layerBase, type: z.literal('audio'
 export const IconLayerSchema = z.object({ ...layerBase, type: z.literal('icon'), props: IconPropsSchema })
 export const SubtitlesLayerSchema = z.object({ ...layerBase, type: z.literal('subtitles'), props: SubtitlesPropsSchema })
 export const BlurLayerSchema = z.object({ ...layerBase, type: z.literal('blur'), props: BlurPropsSchema })
+export const VectorLayerSchema = z.object({ ...layerBase, type: z.literal('vector'), props: VectorPropsSchema })
 /** Fond plein cadre : non sélectionnable sur le canevas, on le choisit dans la timeline. */
 export const BackgroundLayerSchema = z.object({ ...layerBase, type: z.literal('background'), props: BackgroundPropsSchema })
 export const LayerSchema = z.discriminatedUnion('type', [
@@ -219,6 +243,7 @@ export const LayerSchema = z.discriminatedUnion('type', [
   IconLayerSchema,
   SubtitlesLayerSchema,
   BlurLayerSchema,
+  VectorLayerSchema,
 ])
 
 /** Fichier importé. `src` est une URL data (image) ou blob (vidéo, valable pendant la session). */
@@ -271,6 +296,9 @@ export type Asset = z.infer<typeof AssetSchema>
 export type AudioProps = z.infer<typeof AudioPropsSchema>
 export type AudioLayer = z.infer<typeof AudioLayerSchema>
 export type IconProps = z.infer<typeof IconPropsSchema>
+export type VectorPath = z.infer<typeof VectorPathSchema>
+export type VectorProps = z.infer<typeof VectorPropsSchema>
+export type VectorLayer = z.infer<typeof VectorLayerSchema>
 export type IconLayer = z.infer<typeof IconLayerSchema>
 export type Zoom = z.infer<typeof ZoomSchema>
 export type Cue = z.infer<typeof CueSchema>

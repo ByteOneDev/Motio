@@ -10,10 +10,19 @@
     "dev:web": "vite --config vite.web.config.ts",
     "build": "electron-vite build",
     "start": "electron-vite preview",
-    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p cutio/tsconfig.json && tsc --noEmit -p grafio/tsconfig.json",
     "test": "vitest run",
-    "dist": "electron-vite build && electron-builder --mac --arm64",
-    "dist:dir": "electron-vite build && electron-builder --mac --arm64 --dir"
+    "dist": "electron-vite build && electron-builder --mac --arm64 --publish never",
+    "dist:dir": "electron-vite build && electron-builder --mac --arm64 --dir",
+    "release": "electron-vite build && electron-builder --mac --arm64 --publish always",
+    "cutio:dev": "electron-vite dev cutio",
+    "cutio:web": "vite --config cutio/vite.web.config.ts",
+    "cutio:build": "electron-vite build cutio",
+    "cutio:dist": "electron-vite build cutio && electron-builder --projectDir cutio --mac --arm64 --publish never",
+    "grafio:dev": "electron-vite dev grafio",
+    "grafio:web": "vite --config grafio/vite.web.config.ts",
+    "grafio:build": "electron-vite build grafio",
+    "grafio:dist": "electron-vite build grafio && electron-builder --projectDir grafio --mac --arm64 --publish never"
   },
   "devDependencies": {
     "@fontsource-variable/caveat": "5.3.0",

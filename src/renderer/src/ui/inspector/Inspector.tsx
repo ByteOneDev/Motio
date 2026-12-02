@@ -16,12 +16,13 @@ import { FORMATS, findFormat } from '@/model/formats'
 import { changeDuration, changeFormat } from '@/model/operations'
 import type { Easing, Layer, ShapeLayer, ShapeProps, TextLayer, TextProps } from '@/model/schema'
 import { FontPicker } from './FontPicker'
-import { AudioSection, BackgroundSection, BlurSection, IconSection, MediaSection, TextEffectsSection } from './StyleSections'
+import { AudioSection, BackgroundSection, BlurSection, IconSection, MediaSection, TextEffectsSection, VectorSection } from './StyleSections'
 import { SubtitlesSection } from './SubtitlesSection'
 import { snapToFrame, useEditor, useSelectedLayer } from '@/store/editor'
 import { formatTime } from '../labels'
 import { AnimationSection } from './AnimationSection'
 import { KeyButton } from './KeyButton'
+import { useDesignMode } from './designMode'
 import {
   ColorField,
   IconButton,
@@ -58,6 +59,7 @@ export function Inspector({ className = '' }: { className?: string }) {
 }
 
 function ProjectInspector() {
+  const design = useDesignMode()
   const project = useEditor((s) => s.project)
   const update = useEditor((s) => s.update)
   const format = findFormat(project.width, project.height)
@@ -70,6 +72,7 @@ function ProjectInspector() {
           value={project.name}
           onChange={(e) => update('Renommer le projet', (d) => void (d.name = e.target.value), { coalesce: 'project-name' })}
         />
+        {!design && (
         <SelectField
           label="Format"
           value={format?.id ?? 'custom'}
@@ -79,8 +82,9 @@ function ProjectInspector() {
             if (f) update('Changer le format', (d) => changeFormat(d, f.width, f.height))
           }}
         />
-        <SelectField label="Cadence" value={project.fps} options={FPS} onChange={(fps) => update('Cadence', (d) => void (d.fps = fps))} />
-        <NumberField
+        )}
+        {!design && <SelectField label="Cadence" value={project.fps} options={FPS} onChange={(fps) => update('Cadence', (d) => void (d.fps = fps))} />}
+        {!design && <NumberField
           label="⏱"
           title="Durée de la séquence"
           value={project.duration}
@@ -91,7 +95,7 @@ function ProjectInspector() {
           suffix="s"
           historyLabel="Durée"
           onChange={(v) => update('Durée', (d) => changeDuration(d, v), { coalesce: 'duration' })}
-        />
+        />}
         <ColorField
           label="Fond"
           value={project.background}
@@ -171,9 +175,11 @@ const LAYER_TITLES: Record<Layer['type'], string> = {
   icon: 'Icône',
   subtitles: 'Sous-titres',
   blur: 'Masquage',
+  vector: 'Élément vectoriel',
 }
 
 function LayerInspector({ layer: source }: { layer: Layer }) {
+  const design = useDesignMode()
   const updateLayer = useEditor((s) => s.updateLayer)
   const project = useEditor((s) => s.project)
   const time = useEditor((s) => s.time)
@@ -315,7 +321,7 @@ function LayerInspector({ layer: source }: { layer: Layer }) {
         </Section>
       )}
 
-      <Section title="Temps">
+      {!design && <Section title="Temps">
         <Row>
           <NumberField
             label="De"
@@ -342,9 +348,9 @@ function LayerInspector({ layer: source }: { layer: Layer }) {
             onChange={(v) => edit('end', 'Fin', (l) => void (l.end = snapToFrame(v, fps)))}
           />
         </Row>
-      </Section>
+      </Section>}
 
-      {layer.type !== 'audio' && layer.type !== 'subtitles' && <AnimationSection layer={source} />}
+      {!design && layer.type !== 'audio' && layer.type !== 'subtitles' && <AnimationSection layer={source} />}
 
       {layer.type === 'text' && (
         <>
@@ -356,6 +362,7 @@ function LayerInspector({ layer: source }: { layer: Layer }) {
       {layer.type === 'media' && <MediaSection layer={layer} />}
       {layer.type === 'icon' && <IconSection layer={layer} />}
       {layer.type === 'blur' && <BlurSection layer={layer} />}
+      {layer.type === 'vector' && <VectorSection layer={layer} />}
     </>
   )
 }

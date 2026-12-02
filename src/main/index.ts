@@ -3,8 +3,11 @@ import { join } from 'node:path'
 import { app, BrowserWindow, nativeImage, shell } from 'electron'
 import { registerCaptureHandlers } from './capture'
 import { openFromFinder, registerFileHandlers } from './files'
+import { registerLibraryHandlers } from './library'
+import { registerUserAssetHandlers } from './userAssets'
 import { handleMediaScheme, registerMediaScheme } from './mediaProtocol'
 import { buildMenu } from './menu'
+import { registerUpdater } from './updater'
 
 app.setName('Motio')
 registerMediaScheme()
@@ -63,7 +66,10 @@ app.whenReady().then(() => {
   if (icon && process.platform === 'darwin') app.dock?.setIcon(icon)
   handleMediaScheme()
   registerFileHandlers()
+  registerLibraryHandlers()
+  registerUserAssetHandlers()
   registerCaptureHandlers()
+  registerUpdater()
   buildMenu()
   createWindow()
   app.on('activate', () => {

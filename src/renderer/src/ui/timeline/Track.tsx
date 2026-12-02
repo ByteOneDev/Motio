@@ -21,6 +21,7 @@ const TRACK_COLORS: Record<Layer['type'], { base: string; ring: string }> = {
   background: { base: 'bg-slate-400/20 border-slate-300/30', ring: 'border-slate-200 ring-1 ring-slate-200/50' },
   subtitles: { base: 'bg-sky-400/15 border-sky-300/40', ring: 'border-sky-300 ring-1 ring-sky-300/50' },
   blur: { base: 'bg-zinc-300/20 border-zinc-200/40', ring: 'border-zinc-100 ring-1 ring-zinc-100/50' },
+  vector: { base: 'bg-violet-400/25 border-violet-300/40', ring: 'border-violet-300 ring-1 ring-violet-300/50' },
 }
 
 interface TrackProps {

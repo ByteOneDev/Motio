@@ -1,4 +1,4 @@
-import { CaseUpper, Plus, Trash2, ZoomIn } from 'lucide-react'
+import { CaseUpper, PenTool, Plus, Trash2, ZoomIn } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { findIcon, ICONS } from '@/model/icons'
 import { newId } from '@/model/factories'
@@ -16,8 +16,13 @@ import type {
   MediaProps,
   TextLayer,
   TextProps,
+  VectorLayer,
   Zoom,
 } from '@/model/schema'
+import { vectorColors } from '@/model/vector'
+import { notify } from '../toast'
+import { svgTextFromSrc } from '../vector/svgImport'
+import { useVectorize } from '../vector/vectorActions'
 import { useEditor } from '@/store/editor'
 import { KeyButton } from './KeyButton'
 import { ColorField, NumberField, Row, Section, Segmented, SelectField, SliderField, ToggleButton } from './fields'
@@ -115,6 +120,16 @@ function MediaLook({ layer }: { layer: MediaLayer }) {
         {asset ? asset.name : 'Média introuvable'}
         {asset && ` · ${asset.width} × ${asset.height}`}
       </div>
+      {asset?.kind === 'image' && (
+        <button
+          type="button"
+          onClick={() => openVectorize(asset, layer.id)}
+          title="Découper l’image en formes vectorielles : un calque par élément, à animer séparément"
+          className="flex h-8 items-center justify-center gap-1.5 rounded-md bg-accent-soft text-[12px] text-ui-text ring-1 ring-accent/40 hover:bg-accent/30"
+        >
+          <PenTool size={13} /> Vectoriser · séparer les éléments
+        </button>
+      )}
       <Segmented
         value={p.fit}
         onChange={(v) => edit('fit', 'Ajustement', (p) => void (p.fit = v))}
@@ -260,6 +275,55 @@ export function AudioSection({ layer }: { layer: AudioLayer }) {
         Lecture en boucle
       </ToggleButton>
       <TempoField value={p.bpm} onChange={(bpm) => edit('bpm', 'Tempo', (p) => void (p.bpm = bpm))} />
+    </Section>
+  )
+}
+
+/** Ouvre la fenêtre de vectorisation pour une image du projet (SVG : découpage direct). */
+export async function openVectorize(asset: Asset, layerId?: string): Promise<void> {
+  const target = layerId ? ({ kind: 'replace', layerId } as const) : ({ kind: 'insert' } as const)
+  const name = asset.name.replace(/\.[^.]+$/, '')
+  try {
+    const isSvg = /\.svg$/i.test(asset.name) || asset.src.startsWith('data:image/svg+xml')
+    useVectorize.getState().open({
+      source: isSvg ? { kind: 'svg', name, text: await svgTextFromSrc(asset.src) } : { kind: 'raster', name, src: asset.src },
+      target,
+    })
+  } catch (e) {
+    notify(`Impossible de lire l’image : ${e instanceof Error ? e.message : String(e)}`, 'error')
+  }
+}
+
+/** Élément vectoriel : ses couleurs, ou une teinte unique (animable). */
+export function VectorSection({ layer }: { layer: VectorLayer }) {
+  const updateLayer = useEditor((s) => s.updateLayer)
+  const p = layer.props
+  const colors = vectorColors(layer)
+  const recolor = (from: string, to: string, i: number) =>
+    updateLayer(
+      layer.id,
+      'Couleur',
+      (l) => {
+        if (l.type !== 'vector') return
+        for (const path of l.props.paths) {
+          if (path.fill?.toLowerCase() === from) path.fill = to
+          if (path.stroke?.toLowerCase() === from) path.stroke = to
+        }
+      },
+      { coalesce: `vcolor:${layer.id}:${i}` },
+    )
+  const setTint = (tint: string | null) =>
+    updateLayer(layer.id, tint ? 'Teinte' : 'Retirer la teinte', (l) => void (l.type === 'vector' && (l.props.tint = tint)), { coalesce: `vtint:${layer.id}` })
+
+  return (
+    <Section title="Élément vectoriel">
+      <p className="text-[11px] leading-snug text-ui-faint">
+        {p.paths.length} tracé{p.paths.length > 1 ? 's' : ''}. Animez-le comme n’importe quel calque ; l’entrée « Dessin » trace son contour puis le remplit.
+      </p>
+      <ColorField label="Teinte" value={p.tint} onChange={(c) => setTint(c)} onClear={p.tint ? () => setTint(null) : undefined} extra={<KeyButton layer={layer} prop="color" />} />
+      {!p.tint &&
+        colors.slice(0, 8).map((c, i) => <ColorField key={`${i}`} label={i === 0 ? 'Couleurs' : ''} value={c} onChange={(to) => recolor(colors[i], to, i)} />)}
+      {!p.tint && colors.length > 8 && <p className="text-[11px] text-ui-faint">+ {colors.length - 8} autres couleurs</p>}
     </Section>
   )
 }

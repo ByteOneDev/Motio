@@ -30,14 +30,20 @@ async function decode(asset: Asset): Promise<AudioBuffer | null> {
   return decoder.decodeAudioData(data)
 }
 
+/**
+ * Clé de cache : le son généré, ou le fichier. Plusieurs médias qui pointent vers le même fichier
+ * (un rush coupé en plusieurs clips) ne sont décodés qu'une fois.
+ */
+const audioKey = (asset: Asset) => (asset.generated ? `gen:${asset.generated}` : asset.src ? `src:${asset.src}` : `id:${asset.id}`)
+
 export function loadAudio(asset: Asset): Promise<AudioBuffer | null> {
-  const key = `${asset.id}|${asset.src}|${asset.generated ?? ''}`
+  const key = audioKey(asset)
   let p = loading.get(key)
   if (!p) {
     p = decode(asset)
       .catch(() => null)
       .then((buffer) => {
-        decoded.set(asset.id, buffer)
+        decoded.set(key, buffer)
         listeners.forEach((l) => l())
         return buffer
       })
@@ -48,8 +54,9 @@ export function loadAudio(asset: Asset): Promise<AudioBuffer | null> {
 
 /** Son déjà décodé (sinon `null`, et le décodage est lancé). */
 export function audioBuffer(asset: Asset): AudioBuffer | null {
-  if (!decoded.has(asset.id)) loadAudio(asset)
-  return decoded.get(asset.id) ?? null
+  const key = audioKey(asset)
+  if (!decoded.has(key)) loadAudio(asset)
+  return decoded.get(key) ?? null
 }
 
 export async function loadProjectAudio(project: Project): Promise<void> {

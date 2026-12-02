@@ -1,5 +1,6 @@
 import { app, BrowserWindow, Menu, type MenuItemConstructorOptions } from 'electron'
 import type { MenuCommand } from '../shared/api'
+import { checkForUpdates } from './updater'
 
 function send(command: MenuCommand) {
   return () => BrowserWindow.getFocusedWindow()?.webContents.send('menu', command)
@@ -15,6 +16,7 @@ export function buildMenu(): void {
             label: app.name,
             submenu: [
               { role: 'about', label: `À propos de ${app.name}` },
+              { label: 'Rechercher des mises à jour…', click: () => void checkForUpdates(true) },
               { type: 'separator' },
               { role: 'hide', label: `Masquer ${app.name}` },
               { role: 'hideOthers', label: 'Masquer les autres' },
@@ -28,7 +30,8 @@ export function buildMenu(): void {
     {
       label: 'Fichier',
       submenu: [
-        { label: 'Nouveau projet', accelerator: 'CmdOrCtrl+N', click: send('new') },
+        { label: 'Projets…', accelerator: 'Shift+CmdOrCtrl+P', click: send('projects') },
+        { label: 'Nouveau projet…', accelerator: 'CmdOrCtrl+N', click: send('new') },
         { label: 'Ouvrir…', accelerator: 'CmdOrCtrl+O', click: send('open') },
         { role: 'recentDocuments', label: 'Ouvrir récent', submenu: [{ role: 'clearRecentDocuments', label: 'Effacer la liste' }] },
         { type: 'separator' },
@@ -60,6 +63,7 @@ export function buildMenu(): void {
       ],
     },
     { role: 'windowMenu', label: 'Fenêtre' },
+    ...(isMac ? [] : [{ label: 'Aide', submenu: [{ label: 'Rechercher des mises à jour…', click: () => void checkForUpdates(true) }] }]),
   ]
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
 }
